@@ -424,6 +424,9 @@ func (s *Supervisor) startScheduler() {
 	keepPauseAcrossRestarts(s.sched, snoozePath())
 	s.ledgerStop = make(chan struct{})
 	go saveLedgerEvery(s.sched.Ledger(), ledgerPath(), ledgerSaveInterval, s.ledgerStop)
+	if s.p2pool != nil {
+		s.sched.WatchPoolSync(s.p2pool)
+	}
 	go s.sched.Start()
 	if s.p2pool != nil {
 		s.islandStop = make(chan struct{})

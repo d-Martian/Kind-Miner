@@ -281,3 +281,111 @@ func TestXMRigStartRefusedAfterClose(t *testing.T) {
 		t.Fatal("Start after Close launched a miner")
 	}
 }
+
+func TestChainTipHeight(t *testing.T) {
+	tests := []struct {
+		name   string
+		line   string
+		want   uint64
+		wantOK bool
+		// counts is whether that tip is the real sidechain.
+		counts bool
+	}{
+		{
+			name:   "the real sidechain's tip, as p2pool prints it",
+			line:   "NOTICE  2026-11-09 21:51:26.2134 SideChain new chain tip: next height = 1561324, next difficulty = 158117813, main chain height = 3802883",
+			want:   1561324,
+			wantOK: true,
+			counts: true,
+		},
+		{
+			name:   "a chain of p2pool's own, begun by a share found before the sync",
+			line:   "NOTICE  2026-11-09 21:49:51.1246 SideChain new chain tip: next height = 1, next difficulty = 100000, main chain height = 3802883",
+			want:   1,
+			wantOK: true,
+		},
+		{
+			name: "SYNCHRONIZED does not say which chain it means",
+			line: "NOTICE  2026-11-09 21:49:51.1246 SideChain SYNCHRONIZED",
+		},
+		{
+			name: "a block added below the tip is not the tip",
+			line: "NOTICE  2026-11-09 21:49:41.1234 SideChain add_block: height = 1561318, id = e52e98, mainchain height = 3802883, verified = 0",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := chainTipHeight(tt.line)
+			if got != tt.want || ok != tt.wantOK {
+				t.Errorf("chainTipHeight = %d, %v; want %d, %v", got, ok, tt.want, tt.wantOK)
+			}
+			if counts := ok && got >= syncedTipHeight; counts != tt.counts {
+				t.Errorf("counts as the real sidechain: %v, want %v", counts, tt.counts)
+			}
+		})
+	}
+}
+
+func TestSyncState(t *testing.T) {
+	launched := time.Date(2026, 11, 9, 21, 49, 40, 0, time.UTC)
+	tests := []struct {
+		name       string
+		tipSynced  bool
+		quietLog   bool
+		waited     time.Duration
+		wantSynced bool
+		wantKnown  bool
+	}{
+		{name: "just started, it is syncing", wantKnown: true},
+		{name: "still syncing just inside the limit", waited: syncWaitLimit - time.Second, wantKnown: true},
+		{name: "the tip has arrived", tipSynced: true, waited: 2 * time.Minute, wantSynced: true, wantKnown: true},
+		{name: "a tip that arrived late still counts", tipSynced: true, waited: syncWaitLimit + time.Minute, wantSynced: true, wantKnown: true},
+		{name: "no tip by the limit is unknown, which stops nothing", waited: syncWaitLimit},
+		{name: "a silenced log can never show the tip, so it is unknown from the start", quietLog: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			synced, known := syncState(tt.tipSynced, tt.quietLog, launched, launched.Add(tt.waited))
+			if synced != tt.wantSynced || known != tt.wantKnown {
+				t.Errorf("syncState = synced %v, known %v; want %v, %v", synced, known, tt.wantSynced, tt.wantKnown)
+			}
+		})
+	}
+}
+
+func TestP2PoolSyncedFollowsTheChainTip(t *testing.T) {
+	// The order of one live start: ready, then a share on a chain of p2pool's
+	// own, then the real sidechain.
+	bin := fakeP2Pool(t, `
+echo "StratumServer event loop started"
+echo "SideChain new chain tip: next height = 1, next difficulty = 100000, main chain height = 3802883"
+sleep 1
+echo "SideChain new chain tip: next height = 1561324, next difficulty = 158117813, main chain height = 3802883"
+sleep 60`)
+	p := NewP2Pool(P2PoolOptions{BinPath: bin, Wallet: "wallet", NodeHost: "127.0.0.1", RPCPort: 18081, ZMQPort: 18083, Chain: "nano", StratumPort: 3333})
+	defer p.Stop()
+
+	if _, known := p.Synced(); known {
+		t.Error("a p2pool that was never started reports a known sync state")
+	}
+	if err := p.Start(10 * time.Second); err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	if synced, known := p.Synced(); synced || !known {
+		t.Errorf("right after ready: synced %v, known %v; want syncing", synced, known)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if synced, _ := p.Synced(); synced {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("Synced never turned true after the real tip arrived")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	p.Stop()
+	if _, known := p.Synced(); known {
+		t.Error("a stopped p2pool still reports a known sync state")
+	}
+}

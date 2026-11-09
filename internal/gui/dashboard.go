@@ -99,7 +99,7 @@ func (d *dashboard) newHeader() fyne.CanvasObject {
 
 // newTiles is the row of four headline figures.
 func (d *dashboard) newTiles() fyne.CanvasObject {
-	d.hash = newStatTile("Hashrate · 5s avg")
+	d.hash = newStatTile(hashTileLabel)
 	d.income = newStatTile("Est. XMR / day")
 	d.power = newStatTile("Miner power")
 	d.link = newStatTile("Node · pool")
@@ -280,7 +280,7 @@ func (d *dashboard) refresh() {
 	paused := state == scheduler.StatePaused
 
 	d.refreshStatus(sched, state, reason, override, preset)
-	d.refreshHashrate(history, sched, xmrig, paused)
+	d.refreshHashrate(history, sched, xmrig, paused, reason)
 	d.refreshEarnings(history)
 	d.refreshPower(history)
 	d.refreshConnection(cfg)
@@ -387,7 +387,17 @@ func pauseLabel(override scheduler.Override, paused bool) string {
 	}
 }
 
-func (d *dashboard) refreshHashrate(history []stats.Sample, sched *scheduler.Scheduler, xmrig *engine.XMRig, paused bool) {
+// hashTileCaption is the hashrate tile's caption. While mining waits for
+// P2Pool it names that wait, beside the zero it explains.
+func hashTileCaption(paused bool, reason string) (string, color.Color) {
+	if paused && reason == scheduler.ReasonP2PoolSyncing {
+		return hashTileSyncingLabel, colorAccent
+	}
+	return hashTileLabel, colorMuted
+}
+
+func (d *dashboard) refreshHashrate(history []stats.Sample, sched *scheduler.Scheduler, xmrig *engine.XMRig, paused bool, reason string) {
+	d.hash.SetLabel(hashTileCaption(paused, reason))
 	if paused {
 		// A suspended miner is doing exactly zero work. The dash means "no
 		// reading", which is a different claim — and next to a paused header

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,6 +40,12 @@ type P2Pool struct {
 	cmd    *exec.Cmd
 	cancel context.CancelFunc
 	ready  bool
+	// launched is when this p2pool started, and tipSynced whether its chain
+	// tip has reached the real sidechain since; see Synced. quietLog records a
+	// run at --loglevel 0, which never prints the tip.
+	launched  time.Time
+	tipSynced bool
+	quietLog  bool
 	// closed is set by Close. Start refuses afterwards, so a Reconnect racing a
 	// shutdown cannot bring p2pool back once it has been put away.
 	closed   bool
@@ -162,7 +169,8 @@ func (p *P2Pool) Start(timeout time.Duration) error {
 			args = append(args, "--data-api", p.dataAPIDir, "--local-api")
 		}
 	}
-	if log.Writer() == io.Discard {
+	quiet := log.Writer() == io.Discard
+	if quiet {
 		args = append(args, "--loglevel", "0")
 	}
 
@@ -186,6 +194,9 @@ func (p *P2Pool) Start(timeout time.Duration) error {
 	p.cmd = cmd
 	p.cancel = cancel
 	p.ready = false
+	p.launched = time.Now()
+	p.tipSynced = false
+	p.quietLog = quiet
 
 	readyCh := make(chan struct{}, 1)
 	exitCh := make(chan struct{})
@@ -316,15 +327,73 @@ func (p *P2Pool) Stop() {
 	p.ready = false
 }
 
-// Ready reports whether p2pool has finished its initial sync and is accepting shares.
+// Ready reports whether p2pool's Stratum server is up and accepting miners.
+// That is not the same as synced: see Synced.
 func (p *P2Pool) Ready() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.ready
 }
 
-// readOutput scans p2pool stdout, signals readyCh when the sidechain is ready,
-// and closes exitCh when the stream ends (i.e. the process has died).
+// syncedTipHeight is the sidechain height at which p2pool's chain tip counts
+// as the real sidechain. A chain p2pool starts by itself begins at 0 and grows
+// one share at a time; main, mini and nano are each past a million.
+const syncedTipHeight = 100_000
+
+// syncWaitLimit is how long Synced keeps answering "syncing" without seeing
+// the tip arrive. Past it the answer is unknown, which stops nothing: a
+// p2pool whose log no longer says what we look for must not keep the miner
+// stopped for good. A real sync takes a minute or two; over Tor, a few more.
+const syncWaitLimit = 15 * time.Minute
+
+// Synced reports whether p2pool has caught up with the sidechain. known is
+// false when it cannot be told: p2pool is not running, its log is silenced,
+// or syncWaitLimit has passed without an answer.
+//
+// p2pool opens its Stratum server, and hands out jobs, before it has the
+// sidechain. A share found then lands on a chain of p2pool's own, starting at
+// height 0, and is lost when the real chain arrives: in one live start the
+// miner's first share went that way 11 seconds after p2pool said it was ready,
+// and the sync finished nearly two minutes later. p2pool's own "SYNCHRONIZED"
+// line does not help, because it prints it on every switch of chain, that
+// lost one included. The height of the tip does tell the two apart.
+func (p *P2Pool) Synced() (synced, known bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.cmd == nil {
+		return false, false
+	}
+	return syncState(p.tipSynced, p.quietLog, p.launched, time.Now())
+}
+
+// syncState is Synced's rule, apart from the clock and the process.
+func syncState(tipSynced, quietLog bool, launched, now time.Time) (synced, known bool) {
+	switch {
+	case tipSynced:
+		return true, true
+	case quietLog, now.Sub(launched) >= syncWaitLimit:
+		return false, false
+	}
+	return false, true
+}
+
+// chainTipLine matches p2pool's report of a new sidechain tip.
+var chainTipLine = regexp.MustCompile(`SideChain new chain tip: next height = (\d+)`)
+
+// chainTipHeight returns the next sidechain height from a "new chain tip"
+// line, or false for any other line.
+func chainTipHeight(line string) (uint64, bool) {
+	m := chainTipLine.FindStringSubmatch(line)
+	if m == nil {
+		return 0, false
+	}
+	h, err := strconv.ParseUint(m[1], 10, 64)
+	return h, err == nil
+}
+
+// readOutput scans p2pool stdout, signals readyCh when the Stratum server is
+// up, notes when the sidechain is synced, and closes exitCh when the stream
+// ends (i.e. the process has died).
 func (p *P2Pool) readOutput(r io.Reader, readyCh chan<- struct{}, exitCh chan<- struct{}) {
 	scanner := bufio.NewScanner(r)
 	signalled := false
@@ -350,6 +419,11 @@ func (p *P2Pool) readOutput(r io.Reader, readyCh chan<- struct{}, exitCh chan<- 
 			p.mu.Unlock()
 			readyCh <- struct{}{}
 			signalled = true
+		}
+		if h, ok := chainTipHeight(line); ok && h >= syncedTipHeight {
+			p.mu.Lock()
+			p.tipSynced = true
+			p.mu.Unlock()
 		}
 	}
 	close(exitCh)
