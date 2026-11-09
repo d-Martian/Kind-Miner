@@ -684,7 +684,7 @@ The tray icon reflects state in real time:
 |---|---|---|
 | 🟠 colour | Mining | Running at its full thread count |
 | 🟠 dim | Stepping aside | Running at fewer threads than allowed |
-| ⚫ grey | Paused | Suspended — load, battery, heat, or you |
+| ⚫ grey | Paused | Suspended — load, battery, heat, P2Pool still syncing, or you |
 | ⚫ grey, amber badge | Held | p2pool is mining alone on a sidechain of its own, so shares would never pay. The menu says why; mining resumes by itself once the check passes |
 
 p2pool on an island looks like healthy mining: it takes every share and never
@@ -692,6 +692,15 @@ pays, because nobody else is on its chain. Once a minute kind-miner checks that
 p2pool has peers, that the sidechain is long and still moving, and that the pool
 is much bigger than this machine. If any check fails for three minutes, mining
 is held until they pass again.
+
+A freshly started p2pool has the same problem for a minute or two: it hands out
+work before it has caught up with the sidechain, and a share found then starts
+a chain of its own and is lost. So mining stands by until p2pool's chain tip is
+the real sidechain, and the dashboard says "P2Pool syncing…" under the
+hashrate. On a slow node p2pool can take more than three minutes just to open
+its Stratum port; kind-miner keeps waiting, for up to 15 minutes, as long as
+p2pool is still working on the node, and the startup screen names the node and
+its ping.
 
 ---
 

@@ -263,7 +263,11 @@ func (s *Supervisor) startP2Pool(onNodo nodo.Node, profile bool, hubID hub.Ident
 	s.mu.Unlock()
 
 	emit(StepStartP2Pool)
-	s.p2pool = engine.NewP2Pool(s.p2poolOptions(follow, socks5Proxy, onNodo, profile, hubID))
+	p2pool := engine.NewP2Pool(s.p2poolOptions(follow, socks5Proxy, onNodo, profile, hubID))
+	// Under the lock: the GUI reads it for StartupNote while Start waits.
+	s.mu.Lock()
+	s.p2pool = p2pool
+	s.mu.Unlock()
 	if err := s.payouts.Load(payoutsPath()); err != nil {
 		log.Printf("payouts: starting afresh (%v)", err)
 	}
@@ -272,6 +276,11 @@ func (s *Supervisor) startP2Pool(onNodo nodo.Node, profile bool, hubID hub.Ident
 	})
 	log.Println("Starting p2pool (syncing sidechain…)")
 	if err := s.p2pool.Start(3 * time.Minute); err != nil {
+		var notReady *engine.NotReadyError
+		if errors.As(err, &notReady) && !notReady.Trouble.At.IsZero() {
+			return fmt.Errorf("p2pool did not become ready within %s: %s. Check that the node is running and reachable, or choose another in Settings",
+				notReady.Waited, describeNodeTrouble(node.Addr(), notReady.Trouble))
+		}
 		return err
 	}
 	log.Println("p2pool ready.")

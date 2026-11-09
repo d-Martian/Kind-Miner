@@ -50,6 +50,9 @@ type P2Pool struct {
 	// shutdown cannot bring p2pool back once it has been put away.
 	closed   bool
 	lastLine string // most recent output line, for early-exit diagnostics
+	// trouble is what p2pool has said about its node while starting; see
+	// NodeTrouble.
+	trouble NodeTrouble
 	// onPayout receives every payout line p2pool prints; see SetPayoutHandler.
 	onPayout func(height, atomic uint64)
 
@@ -197,6 +200,7 @@ func (p *P2Pool) Start(timeout time.Duration) error {
 	p.launched = time.Now()
 	p.tipSynced = false
 	p.quietLog = quiet
+	p.trouble = NodeTrouble{}
 
 	readyCh := make(chan struct{}, 1)
 	exitCh := make(chan struct{})
@@ -208,20 +212,123 @@ func (p *P2Pool) Start(timeout time.Duration) error {
 	}
 	p.mu.Unlock() // release before blocking — readOutput needs the lock to set p.ready
 
-	select {
-	case <-readyCh:
-		return nil
-	case <-exitCh:
-		// p2pool died before the Stratum server came up (bad arguments,
-		// unusable binary, port already in use, …). Surface its last words —
-		// GUI users never see the [p2pool] log lines.
-		p.mu.Lock()
-		last := p.lastLine
-		p.mu.Unlock()
-		return earlyExitError(last)
-	case <-time.After(timeout):
-		return fmt.Errorf("p2pool did not become ready within %s; check node connectivity", timeout)
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	outwaiting := false
+	for {
+		select {
+		case <-readyCh:
+			return nil
+		case <-exitCh:
+			// p2pool died before the Stratum server came up (bad arguments,
+			// unusable binary, port already in use, …). Surface its last words —
+			// GUI users never see the [p2pool] log lines.
+			p.mu.Lock()
+			last := p.lastLine
+			p.mu.Unlock()
+			return earlyExitError(last)
+		case now := <-deadline.C:
+			p.mu.Lock()
+			trouble, launched := p.trouble, p.launched
+			p.mu.Unlock()
+			if stillTrying(trouble, launched, now) {
+				if !outwaiting {
+					outwaiting = true
+					log.Printf("p2pool: not ready after %s, but still working on its node; waiting up to %s", timeout, startWaitLimit)
+				}
+				deadline.Reset(troubleRecheck)
+				continue
+			}
+			return &NotReadyError{Waited: now.Sub(launched).Round(time.Second), Trouble: trouble}
+		}
 	}
+}
+
+// NodeTrouble is what p2pool has said about the node it follows while
+// starting: the last ping it called too high, and whether requests to the
+// node have been failing. At is when it last complained; zero for never.
+type NodeTrouble struct {
+	PingMS  float64
+	Failing bool
+	At      time.Time
+}
+
+// NotReadyError is Start giving up on a p2pool that never opened its Stratum
+// server, with what p2pool said about the node meanwhile.
+type NotReadyError struct {
+	Waited  time.Duration
+	Trouble NodeTrouble
+}
+
+func (e *NotReadyError) Error() string {
+	return fmt.Sprintf("p2pool did not become ready within %s; check node connectivity", e.Waited)
+}
+
+// troubleRecent is how lately p2pool must have complained about the node for
+// Start to go on waiting past its timeout. p2pool retries a failed request
+// every 1 to 10 seconds and says so each time, so a p2pool still working on
+// the node is never quiet this long.
+const troubleRecent = 30 * time.Second
+
+// troubleRecheck is how often Start looks again once past its timeout.
+const troubleRecheck = 10 * time.Second
+
+// startWaitLimit is the longest Start waits for a p2pool still working on a
+// slow node. A dead node keeps p2pool retrying forever; this is when that
+// becomes an error.
+const startWaitLimit = 15 * time.Minute
+
+// stillTrying reports whether Start should keep waiting past its timeout.
+//
+// It used to give up at three minutes whatever p2pool was doing. On a node
+// whose replies took most of a second, every start downloaded block headers
+// for those three minutes and was killed partway; Retry began the download
+// from nothing, and only a start that happened to finish inside the window
+// mined. Waiting while p2pool was plainly still at it would most likely have
+// mined about eleven minutes after launch, with no one pressing anything.
+func stillTrying(t NodeTrouble, launched, now time.Time) bool {
+	if t.At.IsZero() {
+		return false
+	}
+	return now.Sub(t.At) < troubleRecent && now.Sub(launched) < startWaitLimit
+}
+
+// NodeTrouble returns what p2pool has said about its node since it started.
+func (p *P2Pool) NodeTrouble() NodeTrouble {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.trouble
+}
+
+var (
+	// slowPingLine is p2pool's warning that the node answers too slowly; it
+	// warns from 100 ms. A ping without the warning is an all-clear.
+	slowPingLine = regexp.MustCompile(`ping is ([0-9.]+) ms, this is too high`)
+	okPingLine   = regexp.MustCompile(`ping is [0-9.]+ ms$`)
+	// failedRequestLine is p2pool reporting a request to the node that failed
+	// and will be retried: the headers it needs before it can start, and the
+	// RPC calls around them.
+	failedRequestLine = regexp.MustCompile(`(?i)couldn't download block header|RPC request.* failed`)
+)
+
+// noteNodeTrouble folds one line of p2pool's output into t, reporting whether
+// the line said anything about the node.
+func noteNodeTrouble(t *NodeTrouble, line string, at time.Time) bool {
+	switch {
+	case slowPingLine.MatchString(line):
+		ms, err := strconv.ParseFloat(slowPingLine.FindStringSubmatch(line)[1], 64)
+		if err != nil {
+			return false
+		}
+		t.PingMS, t.At = ms, at
+	case okPingLine.MatchString(line):
+		t.PingMS = 0
+	case failedRequestLine.MatchString(line):
+		t.Failing, t.At = true, at
+	default:
+		return false
+	}
+	return true
 }
 
 // buildArgs is the command line for everything but the stats directory, which
@@ -403,6 +510,9 @@ func (p *P2Pool) readOutput(r io.Reader, readyCh chan<- struct{}, exitCh chan<- 
 		p.mu.Lock()
 		if msg := lastWords(line); msg != "" {
 			p.lastLine = msg
+		}
+		if !p.ready {
+			noteNodeTrouble(&p.trouble, line, time.Now())
 		}
 		p.mu.Unlock()
 		if height, atomic, ok := PayoutFromLog(line); ok {

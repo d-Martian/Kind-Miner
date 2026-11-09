@@ -4,6 +4,9 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
+	"github.com/d-Martian/Kind-Miner/internal/config"
+	"github.com/d-Martian/Kind-Miner/internal/core"
 	"github.com/d-Martian/Kind-Miner/internal/hub"
 	"strings"
 	"testing"
@@ -251,5 +254,21 @@ func TestStatusSummaryWaitsForP2PoolWithoutAlarm(t *testing.T) {
 	}
 	if tint == colorWarn {
 		t.Error("waiting for P2Pool is tinted as a fault")
+	}
+}
+
+func TestStartupNoteTakesTheBlurbsPlace(t *testing.T) {
+	test.NewApp()
+	for _, shown := range []bool{false, true} {
+		u := &uiApp{sup: core.New(config.Defaults())}
+		u.startupNote = widget.NewLabel("Still waiting: the node answers slowly.")
+		u.noteShown = shown
+		u.progressScreen(core.StepStartP2Pool)
+		if u.startupBlurb == nil {
+			t.Fatal("progressScreen did not record its blurb for the note to stand in for")
+		}
+		if got := u.startupBlurb.Visible(); got == shown {
+			t.Errorf("note shown %v: blurb visible %v; want only one of them", shown, got)
+		}
 	}
 }

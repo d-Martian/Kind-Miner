@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -387,5 +388,136 @@ sleep 60`)
 	p.Stop()
 	if _, known := p.Synced(); known {
 		t.Error("a stopped p2pool still reports a known sync state")
+	}
+}
+
+func TestNoteNodeTrouble(t *testing.T) {
+	at := time.Date(2026, 11, 9, 21, 38, 20, 0, time.UTC)
+	tests := []struct {
+		name        string
+		line        string
+		wantNoted   bool
+		wantPing    float64
+		wantFailing bool
+	}{
+		{
+			name:      "p2pool's warning about a slow node",
+			line:      "WARNING 2026-11-09 21:38:20.1240 P2Pool 192.168.8.192:RPC 18089:ZMQ 18083 ping is 862.644 ms, this is too high for efficient mining. Try to use a different node, or your own local node.",
+			wantNoted: true,
+			wantPing:  862.644,
+		},
+		{
+			name:        "the header download it needs before it can start",
+			line:        "ERROR   2026-11-09 21:38:35.0749 P2Pool Couldn't download block headers for heights 3799040 - 3800040, error Error",
+			wantNoted:   true,
+			wantFailing: true,
+		},
+		{
+			name:        "the seed header, which p2pool calls fatal and retries anyway",
+			line:        "ERROR   2026-11-09 21:38:21.1250 P2Pool fatal error: couldn't download block header for seed height 3799040, error Error (empty response)",
+			wantNoted:   true,
+			wantFailing: true,
+		},
+		{
+			name:        "an RPC call it will retry",
+			line:        "WARNING 2026-11-09 21:41:31.9999 P2Pool get_miner_data RPC request to host 192.168.8.192:RPC 18089:ZMQ 18083 failed: Error (empty response), trying again in 1 second",
+			wantNoted:   true,
+			wantFailing: true,
+		},
+		{
+			name: "an ordinary line says nothing about the node",
+			line: "NOTICE  2026-11-09 21:38:16.5110 SideChain pool name     = nano",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var tr NodeTrouble
+			noted := noteNodeTrouble(&tr, tt.line, at)
+			if noted != tt.wantNoted || tr.PingMS != tt.wantPing || tr.Failing != tt.wantFailing {
+				t.Errorf("noted %v, %+v; want noted %v, ping %v, failing %v", noted, tr, tt.wantNoted, tt.wantPing, tt.wantFailing)
+			}
+			if tt.wantNoted && !tr.At.Equal(at) {
+				t.Errorf("At = %v, want the time of the line", tr.At)
+			}
+		})
+	}
+
+	// A good ping later clears the slow one, without counting as a complaint.
+	var tr NodeTrouble
+	noteNodeTrouble(&tr, "WARNING P2Pool node ping is 862.644 ms, this is too high for efficient mining.", at)
+	noteNodeTrouble(&tr, "NOTICE  2026-11-09 21:49:40.7866 P2Pool 192.168.8.192:RPC 18089:ZMQ 18083 ping is 2.992 ms", at.Add(time.Minute))
+	if tr.PingMS != 0 || !tr.At.Equal(at) {
+		t.Errorf("after a good ping: %+v; want the ping cleared and At unchanged", tr)
+	}
+}
+
+func TestStillTrying(t *testing.T) {
+	launched := time.Date(2026, 11, 9, 21, 38, 16, 0, time.UTC)
+	tests := []struct {
+		name    string
+		trouble NodeTrouble
+		now     time.Time
+		want    bool
+	}{
+		{
+			name: "silent since launch: give up at the timeout, as before",
+			now:  launched.Add(3 * time.Minute),
+		},
+		{
+			name:    "still retrying the node: keep waiting",
+			trouble: NodeTrouble{Failing: true, At: launched.Add(3*time.Minute - 5*time.Second)},
+			now:     launched.Add(3 * time.Minute),
+			want:    true,
+		},
+		{
+			name:    "complained once, long ago, then went quiet: give up",
+			trouble: NodeTrouble{PingMS: 862, At: launched.Add(4 * time.Second)},
+			now:     launched.Add(3 * time.Minute),
+		},
+		{
+			name:    "still retrying at the limit: a dead node is an error in the end",
+			trouble: NodeTrouble{Failing: true, At: launched.Add(startWaitLimit - time.Second)},
+			now:     launched.Add(startWaitLimit),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := stillTrying(tt.trouble, launched, tt.now); got != tt.want {
+				t.Errorf("stillTrying = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestP2PoolStartOutwaitsItsTimeoutWhileStillTrying(t *testing.T) {
+	// A slow node: p2pool retries its header download past the timeout, then
+	// gets them and opens its Stratum server.
+	bin := fakeP2Pool(t, `
+for i in 1 2 3 4 5 6; do
+  echo "ERROR   P2Pool Couldn't download block headers for heights 3799040 - 3800040, error Error"
+  sleep 0.3
+done
+echo "StratumServer event loop started"
+sleep 60`)
+	p := NewP2Pool(P2PoolOptions{BinPath: bin, Wallet: "wallet", NodeHost: "127.0.0.1", RPCPort: 18081, ZMQPort: 18083, Chain: "nano", StratumPort: 3333})
+	defer p.Stop()
+
+	if err := p.Start(500 * time.Millisecond); err != nil {
+		t.Fatalf("Start gave up on a p2pool still working on its node: %v", err)
+	}
+	if !p.NodeTrouble().Failing {
+		t.Error("NodeTrouble does not record the failing requests")
+	}
+}
+
+func TestP2PoolStartGivesUpOnASilentStart(t *testing.T) {
+	bin := fakeP2Pool(t, `sleep 60`)
+	p := NewP2Pool(P2PoolOptions{BinPath: bin, Wallet: "wallet", NodeHost: "127.0.0.1", RPCPort: 18081, ZMQPort: 18083, Chain: "nano", StratumPort: 3333})
+	defer p.Stop()
+
+	err := p.Start(300 * time.Millisecond)
+	var notReady *NotReadyError
+	if !errors.As(err, &notReady) {
+		t.Fatalf("Start = %v; want a NotReadyError at the timeout", err)
 	}
 }
