@@ -50,8 +50,8 @@ func TestRewardLabel(t *testing.T) {
 	}
 
 	got := rewardLabel(complete, true)
-	if !strings.HasPrefix(got, rewardPrefix) {
-		t.Errorf("rewardLabel() = %q, want the %q prefix", got, rewardPrefix)
+	if !strings.HasPrefix(got, "Next reward: ") {
+		t.Errorf("rewardLabel() = %q, want the \"Next reward: \" prefix", got)
 	}
 	// The tilde matters: this is an average of a random process, not a promise.
 	if !strings.Contains(got, "~") {

@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"fyne.io/fyne/v2/lang"
 	"image/color"
 
 	"fyne.io/fyne/v2"
@@ -91,7 +92,7 @@ type statusPill struct {
 func newStatusPill() *statusPill {
 	p := &statusPill{
 		dot:  canvas.NewCircle(colorMuted),
-		text: canvas.NewText("Starting…", colorForeground),
+		text: canvas.NewText(lang.L("Starting…"), colorForeground),
 	}
 	p.dot.Resize(fyne.NewSize(8, 8))
 	p.text.TextSize = textSize(13)

@@ -66,27 +66,38 @@ func sampleFromStats(st engine.P2PoolStats, at time.Time) islandSample {
 	}
 }
 
+// The island check's reasons. They are named because the GUI translates the
+// reasons it recognises; the two with a figure carry it as a %d the GUI reads
+// back out with fmt.Sscanf.
+const (
+	IslandNoPeers        = "p2pool has no peers"
+	IslandUnsynced       = "p2pool has not synced the sidechain yet"
+	IslandOwnChainFormat = "p2pool is on a sidechain of its own (height %d at starting difficulty)"
+	IslandStalledFormat  = "the sidechain has not moved for %d minutes"
+	IslandAlone          = "the pool is no bigger than this machine, so p2pool is mining alone"
+)
+
 // islandFault names the first check a sample fails, or "" when the sidechain
 // looks like the real one. own is the hashrate to compare the pool against.
 // The reasons are shown to the user as they are, so each says what is wrong in
 // terms they can check.
 func islandFault(s islandSample, lastAdvance time.Time, own uint64) string {
 	if s.PeersKnown && s.Peers == 0 {
-		return "p2pool has no peers"
+		return IslandNoPeers
 	}
 	if s.Height == 0 {
-		return "p2pool has not synced the sidechain yet"
+		return IslandUnsynced
 	}
 	if s.Difficulty <= sidechainMinDifficulty && s.Height < sidechainWindow {
-		return fmt.Sprintf("p2pool is on a sidechain of its own (height %d at starting difficulty)", s.Height)
+		return fmt.Sprintf(IslandOwnChainFormat, s.Height)
 	}
 	if stalled := s.At.Sub(lastAdvance); stalled >= islandStallAfter {
-		return fmt.Sprintf("the sidechain has not moved for %d minutes", int(stalled/time.Minute))
+		return fmt.Sprintf(IslandStalledFormat, int(stalled/time.Minute))
 	}
 	// Unknown either side is no evidence: p2pool reports a pool hashrate of 0
 	// until it has a full window, and ours is 0 while the miner is stood down.
 	if own > 0 && s.PoolHashrate > 0 && s.PoolHashrate < islandPoolRatio*own {
-		return "the pool is no bigger than this machine, so p2pool is mining alone"
+		return IslandAlone
 	}
 	return ""
 }

@@ -1,6 +1,9 @@
 package gui
 
-import "github.com/d-Martian/Kind-Miner/internal/config"
+import (
+	"fyne.io/fyne/v2/lang"
+	"github.com/d-Martian/Kind-Miner/internal/config"
+)
 
 // ValidateAddress checks a Monero payout address — see config.CheckAddress —
 // and returns the matching message from copy.go, or "" if P2Pool can pay it.
@@ -9,18 +12,18 @@ func ValidateAddress(addr string) string {
 	case nil:
 		return ""
 	case config.ErrAddressEmpty:
-		return WalletErrEmpty
+		return lang.L(WalletErrEmpty)
 	case config.ErrAddressPrefix:
-		return WalletErrPrefix
+		return lang.L(WalletErrPrefix)
 	case config.ErrAddressLength:
-		return WalletErrLength
+		return lang.L(WalletErrLength)
 	case config.ErrAddressChecksum:
-		return WalletErrChecksum
+		return lang.L(WalletErrChecksum)
 	case config.ErrAddressSubaddress:
-		return WalletErrSubaddress
+		return lang.L(WalletErrSubaddress)
 	case config.ErrAddressIntegrated:
-		return WalletErrIntegrated
+		return lang.L(WalletErrIntegrated)
 	default:
-		return WalletErrCharset
+		return lang.L(WalletErrCharset)
 	}
 }

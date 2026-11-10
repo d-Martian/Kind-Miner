@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"strconv"
 	"strings"
 	"time"
@@ -86,7 +87,7 @@ func (u *uiApp) showSettings() {
 	cfg := u.sup.Config()
 
 	if u.settingsWin == nil {
-		u.settingsWin = u.app.NewWindow("kind-miner — settings")
+		u.settingsWin = u.app.NewWindow(lang.L("kind-miner — settings"))
 		u.settingsWin.SetCloseIntercept(u.hideSettings)
 	}
 	w := u.settingsWin
@@ -106,22 +107,22 @@ func (u *uiApp) showSettings() {
 	}
 
 	tabs := container.NewAppTabs(
-		container.NewTabItem("Payout", padTab(f.payoutTab(u))),
-		container.NewTabItem("Connection", padTab(f.connectionTab(u))),
-		container.NewTabItem("Binaries", padTab(f.binariesTab())),
-		container.NewTabItem("Kindness", padTab(f.kindnessTab())),
-		container.NewTabItem("Graph", padTab(f.graphTab())),
-		container.NewTabItem("Advanced", padTab(f.advancedTab())),
+		container.NewTabItem(lang.L("Payout"), padTab(f.payoutTab(u))),
+		container.NewTabItem(lang.L("Connection"), padTab(f.connectionTab(u))),
+		container.NewTabItem(lang.L("Binaries"), padTab(f.binariesTab())),
+		container.NewTabItem(lang.L("Kindness"), padTab(f.kindnessTab())),
+		container.NewTabItem(lang.L("Graph"), padTab(f.graphTab())),
+		container.NewTabItem(lang.L("Advanced"), padTab(f.advancedTab())),
 	)
 	tabs.SetTabLocation(container.TabLocationLeading)
 
-	save := widget.NewButton("Save", func() {
+	save := widget.NewButton(lang.L("Save"), func() {
 		if msg := f.apply(u, cfg); msg != "" {
 			fail(msg)
 			return
 		}
 		if f.needsRestart(cfg) {
-			status.Text = "Saved. Restart kind-miner to apply the wallet, mode, node, hub or sidechain change."
+			status.Text = lang.L("Saved. Restart kind-miner to apply the wallet, mode, node, hub or sidechain change.")
 			status.Color = colorOK
 			status.Refresh()
 			return
@@ -129,7 +130,7 @@ func (u *uiApp) showSettings() {
 		u.hideSettings()
 	})
 	save.Importance = widget.HighImportance
-	cancel := widget.NewButton("Cancel", u.hideSettings)
+	cancel := widget.NewButton(lang.L("Cancel"), u.hideSettings)
 
 	actions := container.NewHBox(layoutSpacer(), cancel, save)
 	w.SetContent(container.NewBorder(nil, container.NewVBox(status, actions), nil, nil, tabs))
@@ -165,16 +166,16 @@ func (u *uiApp) newSettingsForm(cfg *config.Config) *settingsForm {
 	f.chain.SetSelected(normaliseChain(cfg.P2PoolChain))
 
 	f.nodeAddr = widget.NewEntry()
-	f.nodeAddr.SetPlaceHolder("leave blank for kind-miner's default node, over Tor")
+	f.nodeAddr.SetPlaceHolder(lang.L("leave blank for kind-miner's default node, over Tor"))
 	f.nodeAddr.SetText(cfg.RemoteNode)
 
 	f.hubCode = widget.NewEntry()
-	f.hubCode.SetPlaceHolder("km1-… filled in by Find a hub, or from kind-minerd pair")
+	f.hubCode.SetPlaceHolder(lang.L("km1-… filled in by Find a hub, or from kind-minerd pair"))
 	f.hubCode.SetText(cfg.HubCode)
 	f.worker = widget.NewEntry()
-	f.worker.SetPlaceHolder("blank uses this computer's name")
+	f.worker.SetPlaceHolder(lang.L("blank uses this computer's name"))
 	f.worker.SetText(cfg.WorkerName)
-	f.hubNote = note(hubModeNote)
+	f.hubNote = note(lang.L(hubModeNote))
 	f.ownerToken, f.ownerCode = cfg.HubOwnerToken, cfg.HubCode
 
 	f.xmrigPath = widget.NewEntry()
@@ -182,35 +183,35 @@ func (u *uiApp) newSettingsForm(cfg *config.Config) *settingsForm {
 	f.p2poolPath = widget.NewEntry()
 	f.p2poolPath.SetText(cfg.P2PoolBinPath)
 
-	f.bundled = widget.NewRadioGroup([]string{binariesBundled, binariesOwn}, func(choice string) {
-		own := choice == binariesOwn
+	f.bundled = widget.NewRadioGroup([]string{lang.L(binariesBundled), lang.L(binariesOwn)}, func(choice string) {
+		own := choice == lang.L(binariesOwn)
 		setEntryEnabled(f.xmrigPath, own)
 		setEntryEnabled(f.p2poolPath, own)
 	})
 	// A path that was set by hand is the user having chosen their own build; a
 	// path autoinstall wrote is not, so the managed bin directory is excluded.
 	if usesOwnBinaries(cfg) {
-		f.bundled.Selected = binariesOwn
+		f.bundled.Selected = lang.L(binariesOwn)
 	} else {
-		f.bundled.Selected = binariesBundled
+		f.bundled.Selected = lang.L(binariesBundled)
 	}
 
 	f.kindness = widget.NewRadioGroup(kindness.Options(), nil)
 	f.kindness.Selected = kindness.Get(cfg.Kindness).Option()
-	f.kindnessBlurb = note(kindness.Get(cfg.Kindness).Blurb)
+	f.kindnessBlurb = note(blurbText(kindness.Get(cfg.Kindness)))
 	f.kindness.OnChanged = func(option string) {
 		if level, ok := kindness.ByOption(option); ok {
-			f.kindnessBlurb.SetText(kindness.Get(level).Blurb)
+			f.kindnessBlurb.SetText(blurbText(kindness.Get(level)))
 		}
 	}
 
-	f.battery = widget.NewCheck("Pause entirely on battery", nil)
+	f.battery = widget.NewCheck(lang.L("Pause entirely on battery"), nil)
 	f.battery.SetChecked(cfg.PauseOnBattery)
-	f.thermal = widget.NewCheck("Ease off as the CPU nears its temperature limit", nil)
+	f.thermal = widget.NewCheck(lang.L("Ease off as the CPU nears its temperature limit"), nil)
 	f.thermal.SetChecked(cfg.ThermalGovernor)
-	f.onlyLocked = widget.NewCheck("Mine only when the screen is locked", nil)
+	f.onlyLocked = widget.NewCheck(lang.L("Mine only when the screen is locked"), nil)
 	f.onlyLocked.SetChecked(cfg.MineOnlyWhenLocked)
-	f.startup = widget.NewCheck("Start kind-miner when I log in", nil)
+	f.startup = widget.NewCheck(lang.L("Start kind-miner when I log in"), nil)
 	f.startup.SetChecked(cfg.RunAtStartup)
 
 	f.tempLimit = widget.NewEntry()
@@ -220,13 +221,13 @@ func (u *uiApp) newSettingsForm(cfg *config.Config) *settingsForm {
 	f.idleAfter = widget.NewEntry()
 	f.idleAfter.SetText(strconv.Itoa(cfg.IdleFullAfterSeconds))
 
-	f.shadeHeadroom = widget.NewCheck("Shade the reserved headroom above the kindness ceiling", nil)
+	f.shadeHeadroom = widget.NewCheck(lang.L("Shade the reserved headroom above the kindness ceiling"), nil)
 	f.shadeHeadroom.SetChecked(cfg.Chart.ShadeHeadroom)
-	f.markBackoff = widget.NewCheck("Mark the moments the miner stepped aside", nil)
+	f.markBackoff = widget.NewCheck(lang.L("Mark the moments the miner stepped aside"), nil)
 	f.markBackoff.SetChecked(cfg.Chart.MarkBackoff)
-	f.drawTemp = widget.NewCheck("Draw CPU temperature", nil)
+	f.drawTemp = widget.NewCheck(lang.L("Draw CPU temperature"), nil)
 	f.drawTemp.SetChecked(cfg.Chart.DrawTemp)
-	f.fillMiner = widget.NewCheck("Fill under the miner line", nil)
+	f.fillMiner = widget.NewCheck(lang.L("Fill under the miner line"), nil)
 	f.fillMiner.SetChecked(cfg.Chart.FillMiner)
 
 	f.chartWindow = widget.NewRadioGroup(chartWindowLabels(), nil)
@@ -245,31 +246,31 @@ func (u *uiApp) newSettingsForm(cfg *config.Config) *settingsForm {
 func chainAdvice(st engine.P2PoolStats, current string) string {
 	shareEvery, ok := st.ShareInterval()
 	if !ok {
-		return chainMeasuring
+		return lang.L(chainMeasuring)
 	}
 	window, okWindow := st.PayoutWindow()
 	occupancy, okOccupancy := st.WindowOccupancy()
 	if !okWindow || !okOccupancy {
-		return chainMeasuring
+		return lang.L(chainMeasuring)
 	}
-	text := fmt.Sprintf(chainShareEvery, formatShareEvery(shareEvery), formatETA(window))
+	var text string
 	// formatPercent would round anything from 99.5% up to "100%", a certainty
 	// that random share arrivals never give.
 	if occupancy >= 0.995 {
-		text += chainAlways
+		text = fmt.Sprintf(lang.L(chainAlways), formatShareEvery(shareEvery), formatETA(window))
 	} else {
-		text += fmt.Sprintf(chainSometimes, formatPercent(occupancy))
+		text = fmt.Sprintf(lang.L(chainSometimes), formatShareEvery(shareEvery), formatETA(window), formatPercent(occupancy))
 	}
 	suggested, change := st.SuggestedChain(current)
 	switch {
 	case change:
-		text += fmt.Sprintf(chainMove, suggested)
+		text += " " + fmt.Sprintf(lang.L(chainMove), suggested)
 	case current == "nano" && shareEvery > window:
 		// It used to say nano suited the machine here too, whatever the
 		// numbers, because there is no smaller chain to suggest.
-		text += chainSmallest
+		text += " " + lang.L(chainSmallest)
 	case occupancy >= 0.9:
-		text += fmt.Sprintf(chainSuits, current)
+		text += " " + fmt.Sprintf(lang.L(chainSuits), current)
 	}
 	return text
 }
@@ -293,15 +294,15 @@ const (
 func (f *settingsForm) payoutTab(u *uiApp) fyne.CanvasObject {
 	facts := newKVList()
 	if st, ok := u.sup.PoolStats(); ok {
-		facts.Add("Shares found", fmt.Sprintf("%d", st.SharesFound))
-		facts.Add("Your share of the next block", fmt.Sprintf("%.3f%%", st.RewardSharePercent))
+		facts.Add(lang.L("Shares found"), fmt.Sprintf("%d", st.SharesFound))
+		facts.Add(lang.L("Your share of the next block"), fmt.Sprintf("%.3f%%", st.RewardSharePercent))
 	}
 
 	return container.NewVBox(
-		sectionLabel("Monero payout address"),
+		sectionLabel(lang.L("Monero payout address")),
 		f.wallet,
-		note("Use a primary address (starts with 4). P2Pool pays straight into the block's coinbase output, so subaddresses and integrated addresses cannot receive payouts."),
-		note("Changing this takes effect at the next p2pool restart. Shares already in the payout window pay to the old address."),
+		note(lang.L("Use a primary address (starts with 4). P2Pool pays straight into the block's coinbase output, so subaddresses and integrated addresses cannot receive payouts.")),
+		note(lang.L("Changing this takes effect at the next p2pool restart. Shares already in the payout window pay to the old address.")),
 		facts.Object(),
 	)
 }
@@ -315,23 +316,23 @@ func (f *settingsForm) connectionTab(u *uiApp) fyne.CanvasObject {
 		}
 	}
 
-	f.nodeBox = container.NewVBox(sectionLabel("Remote node"), f.nodeAddr, note(remoteNodeNote))
-	f.chainBox = container.NewVBox(sectionLabel("P2Pool sidechain"), f.chain, suggestion)
+	f.nodeBox = container.NewVBox(sectionLabel(lang.L("Remote node")), f.nodeAddr, note(lang.L(remoteNodeNote)))
+	f.chainBox = container.NewVBox(sectionLabel(lang.L("P2Pool sidechain")), f.chain, suggestion)
 	f.hubBox = container.NewVBox(
-		sectionLabel("Mine to a hub"),
+		sectionLabel(lang.L("Mine to a hub")),
 		f.hubNote,
-		widget.NewButton(findHubButton, func() { f.findHub(u.settingsWin) }),
+		widget.NewButton(lang.L(findHubButton), func() { f.findHub(u.settingsWin) }),
 		f.hubCode,
-		sectionLabel("This computer's name on the hub"),
+		sectionLabel(lang.L("This computer's name on the hub")),
 		f.worker,
 	)
 	f.mode.OnChanged = f.showFieldsFor
 	f.showFieldsFor(f.mode.Selected)
 
 	return container.NewVBox(
-		sectionLabel("How to reach the Monero network"),
+		sectionLabel(lang.L("How to reach the Monero network")),
 		f.mode,
-		note(connectionModeNote),
+		note(lang.L(connectionModeNote)),
 		f.nodeBox,
 		f.chainBox,
 		f.hubBox,
@@ -352,64 +353,64 @@ func (f *settingsForm) showFieldsFor(mode string) {
 
 func (f *settingsForm) binariesTab() fyne.CanvasObject {
 	return container.NewVBox(
-		sectionLabel("Which xmrig and p2pool to run"),
+		sectionLabel(lang.L("Which xmrig and p2pool to run")),
 		f.bundled,
-		note("The bundled binaries are pinned and SHA256-verified against the manifest published with this release, and are reproducible builds: build them yourself from the pinned source and you get byte-identical files."),
-		sectionLabel("xmrig path"),
+		note(lang.L("The bundled binaries are pinned and SHA256-verified against the manifest published with this release, and are reproducible builds: build them yourself from the pinned source and you get byte-identical files.")),
+		sectionLabel(lang.L("xmrig path")),
 		f.xmrigPath,
-		sectionLabel("p2pool path"),
+		sectionLabel(lang.L("p2pool path")),
 		f.p2poolPath,
-		note("kind-miner will launch and supervise binaries you point it at, but cannot vouch for how they were built. It never runs a miner you did not choose, and never mines to any address but yours."),
+		note(lang.L("kind-miner will launch and supervise binaries you point it at, but cannot vouch for how they were built. It never runs a miner you did not choose, and never mines to any address but yours.")),
 	)
 }
 
 func (f *settingsForm) kindnessTab() fyne.CanvasObject {
 	return container.NewVBox(
-		sectionLabel("How much of the machine the miner may take, and how fast it lets go"),
+		sectionLabel(lang.L("How much of the machine the miner may take, and how fast it lets go")),
 		f.kindness,
 		f.kindnessBlurb,
-		note(kindnessWhyNote),
+		note(lang.L(kindnessWhyNote)),
 		widget.NewSeparator(),
 		f.battery,
 		f.thermal,
 		f.onlyLocked,
 		f.startup,
-		sectionLabel("Full kindness after idle (seconds)"),
+		sectionLabel(lang.L("Full kindness after idle (seconds)")),
 		f.idleAfter,
-		note("Until the keyboard and mouse have been quiet this long, mining is held to the Ghost ceiling on the efficiency cores. 0 mines at the chosen kindness immediately; Full never waits."),
-		sectionLabel("Temperature limit (°C)"),
+		note(lang.L("Until the keyboard and mouse have been quiet this long, mining is held to the Ghost ceiling on the efficiency cores. 0 mines at the chosen kindness immediately; Full never waits.")),
+		sectionLabel(lang.L("Temperature limit (°C)")),
 		f.tempLimit,
-		sectionLabel("Maximum threads (0 = half the machine)"),
+		sectionLabel(lang.L("Maximum threads (0 = half the machine)")),
 		f.threads,
 	)
 }
 
 func (f *settingsForm) graphTab() fyne.CanvasObject {
 	return container.NewVBox(
-		sectionLabel("What the dashboard chart draws besides the two lines"),
+		sectionLabel(lang.L("What the dashboard chart draws besides the two lines")),
 		f.shadeHeadroom,
 		f.markBackoff,
 		f.drawTemp,
 		f.fillMiner,
-		sectionLabel("Window"),
+		sectionLabel(lang.L("Window")),
 		f.chartWindow,
 	)
 }
 
 func (f *settingsForm) advancedTab() fyne.CanvasObject {
 	facts := newKVList().
-		Add("Config", config.Path()).
-		Add("Data", config.Dir()).
-		Add("Binaries", autoinstall.BinDir())
+		Add(lang.L("Config"), config.Path()).
+		Add(lang.L("Data"), config.Dir()).
+		Add(lang.L("Binaries"), autoinstall.BinDir())
 
-	openCfg := widget.NewButton("Open config file", func() { openInEditor(config.Path()) })
-	openDir := widget.NewButton("Open data folder", func() { openFolder(config.Dir()) })
+	openCfg := widget.NewButton(lang.L("Open config file"), func() { openInEditor(config.Path()) })
+	openDir := widget.NewButton(lang.L("Open data folder"), func() { openFolder(config.Dir()) })
 
 	return container.NewVBox(
-		sectionLabel("Files"),
+		sectionLabel(lang.L("Files")),
 		facts.Object(),
 		container.NewHBox(openCfg, openDir),
-		note("Everything above writes to one file. Anything you set there by hand is kept — kind-miner only rewrites the keys it owns."),
+		note(lang.L("Everything above writes to one file. Anything you set there by hand is kept — kind-miner only rewrites the keys it owns.")),
 	)
 }
 
@@ -433,7 +434,7 @@ func (f *settingsForm) apply(u *uiApp, cfg *config.Config) string {
 	// either, and the reason is on screen.
 	if next.Mode == config.ModeHub && next.HubOwnerToken != "" && next.Wallet != "" && next.Wallet != f.opened.Wallet {
 		if err := pushWallet(next.HubCode, next.HubOwnerToken, next.Wallet); err != nil {
-			return "The hub's wallet was not changed: " + err.Error()
+			return lang.L("The hub's wallet was not changed: ") + err.Error()
 		}
 	}
 
@@ -441,7 +442,7 @@ func (f *settingsForm) apply(u *uiApp, cfg *config.Config) string {
 	// login entry the system refused to create.
 	if next.RunAtStartup != cfg.RunAtStartup {
 		if err := SetAutostart(next.RunAtStartup); err != nil {
-			return "Could not change the startup setting: " + err.Error()
+			return lang.L("Could not change the startup setting: ") + err.Error()
 		}
 	}
 
@@ -471,24 +472,24 @@ func (f *settingsForm) read(cfg *config.Config) (config.Config, string) {
 	}
 	if hubbed {
 		if _, err := hub.ParseCode(f.hubCode.Text); err != nil {
-			return config.Config{}, "Pairing code: " + err.Error()
+			return config.Config{}, lang.L("Pairing code: ") + err.Error()
 		}
 	}
 	tempVal, err := strconv.ParseFloat(strings.TrimSpace(f.tempLimit.Text), 64)
 	if err != nil {
-		return config.Config{}, "Temperature limit must be a number"
+		return config.Config{}, lang.L("Temperature limit must be a number")
 	}
 	threadsVal, err := strconv.Atoi(strings.TrimSpace(f.threads.Text))
 	if err != nil || threadsVal < 0 {
-		return config.Config{}, "Maximum threads must be 0 or more"
+		return config.Config{}, lang.L("Maximum threads must be 0 or more")
 	}
 	idleVal, err := strconv.Atoi(strings.TrimSpace(f.idleAfter.Text))
 	if err != nil || idleVal < 0 {
-		return config.Config{}, "Full kindness after idle must be 0 or more seconds"
+		return config.Config{}, lang.L("Full kindness after idle must be 0 or more seconds")
 	}
 	level, ok := kindness.ByOption(f.kindness.Selected)
 	if !ok {
-		return config.Config{}, "Pick a kindness preset"
+		return config.Config{}, lang.L("Pick a kindness preset")
 	}
 
 	next := *cfg
@@ -508,7 +509,7 @@ func (f *settingsForm) read(cfg *config.Config) (config.Config, string) {
 	next.MaxThreads = threadsVal
 	next.IdleFullAfterSeconds = idleVal
 
-	if f.bundled.Selected == binariesOwn {
+	if f.bundled.Selected == lang.L(binariesOwn) {
 		next.XMRigBinPath = strings.TrimSpace(f.xmrigPath.Text)
 		next.P2PoolBinPath = strings.TrimSpace(f.p2poolPath.Text)
 	} else {

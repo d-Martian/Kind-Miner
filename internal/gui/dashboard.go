@@ -3,6 +3,7 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"image/color"
 	"time"
 
@@ -88,7 +89,7 @@ func (d *dashboard) newHeader() fyne.CanvasObject {
 	d.uptime.TextSize = textSize(11)
 	d.uptime.TextStyle = fyne.TextStyle{Monospace: true}
 
-	settings := widget.NewButton("Settings", d.u.onSettings)
+	settings := widget.NewButton(lang.L("Settings"), d.u.onSettings)
 	settings.Importance = widget.LowImportance
 
 	return container.NewBorder(nil, nil,
@@ -99,10 +100,10 @@ func (d *dashboard) newHeader() fyne.CanvasObject {
 
 // newTiles is the row of four headline figures.
 func (d *dashboard) newTiles() fyne.CanvasObject {
-	d.hash = newStatTile(hashTileLabel)
-	d.income = newStatTile("Est. XMR / day")
-	d.power = newStatTile("Miner power")
-	d.link = newStatTile("Node · pool")
+	d.hash = newStatTile(lang.L(hashTileLabel))
+	d.income = newStatTile(lang.L("Est. XMR / day"))
+	d.power = newStatTile(lang.L("Miner power"))
+	d.link = newStatTile(lang.L("Node · pool"))
 	d.tiles = container.NewGridWithColumns(4,
 		d.hash.Object(), d.income.Object(), d.power.Object(), d.link.Object())
 	return d.tiles
@@ -116,29 +117,29 @@ func (d *dashboard) newTiles() fyne.CanvasObject {
 // one section per tile.
 func (d *dashboard) newDetails() fyne.CanvasObject {
 	d.hashDetail = newKVList().
-		Add("60s average", emDash).
-		Add("30 min", emDash).
+		Add(lang.L("60s average"), emDash).
+		Add(lang.L("30 min"), emDash).
 		Add("24 h", emDash).
-		Add("Peak", emDash).
-		Add("Threads", emDash)
+		Add(lang.L("Peak"), emDash).
+		Add(lang.L("Threads"), emDash)
 	d.incomeDetail = newKVList().
-		Add("Est. per week", emDash).
-		Add("Est. per month", emDash).
-		Add("Network hashrate", emDash).
-		Add("Difficulty", emDash).
-		Add("Your share of the next block", emDash)
+		Add(lang.L("Est. per week"), emDash).
+		Add(lang.L("Est. per month"), emDash).
+		Add(lang.L("Network hashrate"), emDash).
+		Add(lang.L("Difficulty"), emDash).
+		Add(lang.L("Your share of the next block"), emDash)
 	d.powerDetail = newKVList().
-		Add("Whole package", emDash).
-		Add("Efficiency", emDash).
-		Add("CPU temperature", emDash)
+		Add(lang.L("Whole package"), emDash).
+		Add(lang.L("Efficiency"), emDash).
+		Add(lang.L("CPU temperature"), emDash)
 	d.linkDetail = newKVList().
-		Add("Node", emDash).
-		Add(WiFiPowerSaveKey, emDash).
-		Add("P2Pool chain", emDash).
-		Add("Shares found", emDash).
-		Add("You land a share", emDash).
-		Add("Time in the payout window", emDash).
-		Add("Next reward", emDash)
+		Add(lang.L("Node"), emDash).
+		Add(lang.L(WiFiPowerSaveKey), emDash).
+		Add(lang.L("P2Pool chain"), emDash).
+		Add(lang.L("Shares found"), emDash).
+		Add(lang.L("You land a share"), emDash).
+		Add(lang.L("Time in the payout window"), emDash).
+		Add(lang.L("Next reward"), emDash)
 
 	// One collapsed row rather than four, so the chart keeps the height it
 	// needs — it is the reason this window exists.
@@ -147,12 +148,12 @@ func (d *dashboard) newDetails() fyne.CanvasObject {
 	// content's minimum width, and Fyne sizes the window to that. Four columns
 	// of key/value rows set a floor well past the window's own default, so the
 	// dashboard opened wider than it was designed for however it was resized.
-	return widget.NewAccordion(widget.NewAccordionItem("Details",
+	return widget.NewAccordion(widget.NewAccordionItem(lang.L("Details"),
 		container.NewGridWithColumns(2,
-			detailColumn("Hashrate", d.hashDetail),
-			detailColumn("Earnings", d.incomeDetail),
-			detailColumn("Power", d.powerDetail),
-			detailColumn("Connection", d.linkDetail),
+			detailColumn(lang.L("Hashrate"), d.hashDetail),
+			detailColumn(lang.L("Earnings"), d.incomeDetail),
+			detailColumn(lang.L("Power"), d.powerDetail),
+			detailColumn(lang.L("Connection"), d.linkDetail),
 		)))
 }
 
@@ -168,11 +169,11 @@ func (d *dashboard) newPlot() fyne.CanvasObject {
 	// The two dotted lines get dotted swatches: a solid one for the ceiling
 	// pointed at the chart's gridlines, and the temperature line was in the
 	// chart with no entry here at all.
-	d.legendCeiling = container.NewHBox(legendDots(withAlpha(colorMuted, 0x80)), legendText("Kindness ceiling"))
-	d.legendTemp = container.NewHBox(legendDots(withAlpha(colorWarn, 0xaa)), legendText("CPU °C"))
+	d.legendCeiling = container.NewHBox(legendDots(withAlpha(colorMuted, 0x80)), legendText(lang.L("Kindness ceiling")))
+	d.legendTemp = container.NewHBox(legendDots(withAlpha(colorWarn, 0xaa)), legendText(lang.L("CPU °C")))
 	legend := container.NewBorder(nil, nil,
 		container.NewHBox(
-			legendSwatch(colorMuted), legendText("Everything else"),
+			legendSwatch(colorMuted), legendText(lang.L("Everything else")),
 			legendSwatch(colorAccent), legendText("kind-miner"),
 			d.legendCeiling, d.legendTemp,
 		),
@@ -186,8 +187,8 @@ func (d *dashboard) newPlot() fyne.CanvasObject {
 func (d *dashboard) newFooter() fyne.CanvasObject {
 	u := d.u
 	// Short labels here: the tray has the room for the fuller wording.
-	d.pause = widget.NewButton(labelPause, u.onToggle)
-	d.mineNow = widget.NewButton(labelMineNowShort, u.onMineNowToggle)
+	d.pause = widget.NewButton(lang.L(labelPause), u.onToggle)
+	d.mineNow = widget.NewButton(lang.L(labelMineNowShort), u.onMineNowToggle)
 
 	d.kindness = widget.NewRadioGroup(kindness.Labels(), func(label string) {
 		level, ok := kindness.ByLabel(label)
@@ -203,13 +204,13 @@ func (d *dashboard) newFooter() fyne.CanvasObject {
 	if !u.hasTray {
 		// Without a tray, the tray's Quit has nowhere to live — and closing
 		// the window only tucks kind-miner away — so the window carries it.
-		left.Add(widget.NewButton("Quit", u.confirmQuit))
+		left.Add(widget.NewButton(lang.L("Quit"), u.confirmQuit))
 	}
 	// Two rows, not one: at the body text size people can read, the buttons
 	// and the four presets no longer fit side by side in the window, and
 	// squeezed together they drew over each other.
 	return container.NewVBox(
-		container.NewHBox(sectionLabel("Kindness"), d.kindness),
+		container.NewHBox(sectionLabel(lang.L("Kindness")), d.kindness),
 		left,
 	)
 }
@@ -290,9 +291,9 @@ func (d *dashboard) refresh() {
 	_, waiting := sched.IdleCountdown()
 	setVisible(d.mineNow, skipWaitShown(override, waiting))
 	if override == scheduler.OverrideMine {
-		d.mineNow.SetText(labelMineAutoShort)
+		d.mineNow.SetText(lang.L(labelMineAutoShort))
 	} else {
-		d.mineNow.SetText(labelMineNowShort)
+		d.mineNow.SetText(lang.L(labelMineNowShort))
 	}
 	if label := preset.Label; d.kindness.Selected != label {
 		d.kindness.Selected = label
@@ -310,12 +311,12 @@ func (d *dashboard) refreshStatus(sched *scheduler.Scheduler, state scheduler.St
 	if until, paused := sched.PausedUntil(); paused && !until.IsZero() {
 		// A snooze from the tray ends by itself; saying when is the difference
 		// between "paused" and "forgotten".
-		text = pausedStatus(until, time.Now()) + " — resumes on its own"
+		text = fmt.Sprintf(lang.L("%s — resumes on its own"), pausedStatus(until, time.Now()))
 	}
 	d.pill.Set(text, tint)
 
 	if up, ok := d.u.sup.Uptime(); ok {
-		setText(d.uptime, "up "+formatUptime(up))
+		setText(d.uptime, fmt.Sprintf(lang.L("up %s"), formatUptime(up)))
 	}
 }
 
@@ -341,13 +342,13 @@ type coreCounts struct{ here, away int }
 func statusSummary(state scheduler.State, reason string, held bool, override scheduler.Override, preset kindness.Preset, countdown func() (int, bool), cores coreCounts) (string, color.Color) {
 	switch {
 	case override == scheduler.OverridePause:
-		return "Paused — nothing runs until you resume", colorMuted
+		return lang.L("Paused — nothing runs until you resume"), colorMuted
 	case held:
-		return "Standing by · " + reason + " · resumes when it clears", colorWarn
+		return fmt.Sprintf(lang.L("Standing by · %s · resumes when it clears"), reasonText(reason)), colorWarn
 	case state == scheduler.StatePaused && reason != "":
-		return "Standing by · " + reason + " · resumes on its own", colorAccent
+		return fmt.Sprintf(lang.L("Standing by · %s · resumes on its own"), reasonText(reason)), colorAccent
 	case state == scheduler.StatePaused:
-		return "Standing by", colorAccent
+		return lang.L("Standing by"), colorAccent
 	case reason == scheduler.ReasonWaitingForIdle:
 		// The lower hashrate while someone is here is the design, not a fault;
 		// saying where it is mining and when that changes is what keeps it
@@ -355,18 +356,18 @@ func statusSummary(state scheduler.State, reason string, held bool, override sch
 		secs, counting := countdown()
 		if cores.here > 0 && cores.here < cores.away {
 			if counting {
-				return fmt.Sprintf(statusGentleCoresCountdown, cores.here, cores.away, cores.away, preset.Label, formatCountdown(secs)), colorAccent
+				return fmt.Sprintf(lang.L(statusGentleCoresCountdown), cores.here, cores.away, cores.away, preset.Label, formatCountdown(secs)), colorAccent
 			}
-			return fmt.Sprintf(statusGentleCores, cores.here, cores.away, preset.Label), colorAccent
+			return fmt.Sprintf(lang.L(statusGentleCores), cores.here, cores.away, preset.Label), colorAccent
 		}
 		if counting {
-			return fmt.Sprintf("Mining gently · full %s kindness in %s", preset.Label, formatCountdown(secs)), colorAccent
+			return fmt.Sprintf(lang.L("Mining gently · full %s kindness in %s"), preset.Label, formatCountdown(secs)), colorAccent
 		}
-		return "Mining gently · " + preset.Label, colorAccent
+		return fmt.Sprintf(lang.L("Mining gently · %s"), preset.Label), colorAccent
 	case state == scheduler.StateFull:
-		return "Mining · " + preset.Label, colorOK
+		return fmt.Sprintf(lang.L("Mining · %s"), preset.Label), colorOK
 	default:
-		return "Mining, stepping aside · " + preset.Label, colorAccent
+		return fmt.Sprintf(lang.L("Mining, stepping aside · %s"), preset.Label), colorAccent
 	}
 }
 
@@ -379,11 +380,11 @@ func statusSummary(state scheduler.State, reason string, held bool, override sch
 func pauseLabel(override scheduler.Override, paused bool) string {
 	switch {
 	case override == scheduler.OverridePause:
-		return labelResume
+		return lang.L(labelResume)
 	case paused:
-		return labelKeepPaused
+		return lang.L(labelKeepPaused)
 	default:
-		return labelPause
+		return lang.L(labelPause)
 	}
 }
 
@@ -391,9 +392,9 @@ func pauseLabel(override scheduler.Override, paused bool) string {
 // P2Pool it names that wait, beside the zero it explains.
 func hashTileCaption(paused bool, reason string) (string, color.Color) {
 	if paused && reason == scheduler.ReasonP2PoolSyncing {
-		return hashTileSyncingLabel, colorAccent
+		return lang.L(hashTileSyncingLabel), colorAccent
 	}
-	return hashTileLabel, colorMuted
+	return lang.L(hashTileLabel), colorMuted
 }
 
 func (d *dashboard) refreshHashrate(history []stats.Sample, sched *scheduler.Scheduler, xmrig *engine.XMRig, paused bool, reason string) {
@@ -413,16 +414,16 @@ func (d *dashboard) refreshHashrate(history []stats.Sample, sched *scheduler.Sch
 	}
 
 	if mean, ok := stats.Mean(history, time.Minute, stats.Hashrate); ok {
-		d.hashDetail.Set("60s average", formatHashrate(mean))
+		d.hashDetail.Set(lang.L("60s average"), formatHashrate(mean))
 	}
 	r := currentRates(history, sched.Ledger(), time.Now())
-	d.hashDetail.Set("30 min", rateOrDash(r.m30, r.m30OK))
+	d.hashDetail.Set(lang.L("30 min"), rateOrDash(r.m30, r.m30OK))
 	d.hashDetail.Set("24 h", rateOrDash(r.d24, r.d24OK))
 	if peak, ok := stats.Peak(history, stats.Hashrate); ok {
-		d.hashDetail.Set("Peak", formatHashrate(peak))
+		d.hashDetail.Set(lang.L("Peak"), formatHashrate(peak))
 	}
 	active, total := sched.ActiveThreads()
-	d.hashDetail.Set("Threads", fmt.Sprintf("%d of %d", active, total))
+	d.hashDetail.Set(lang.L("Threads"), fmt.Sprintf(lang.L("%d of %d"), active, total))
 }
 
 func (d *dashboard) refreshEarnings(history []stats.Sample) {
@@ -448,19 +449,19 @@ func (d *dashboard) refreshEarnings(history []stats.Sample) {
 
 	if perDay, ok := st.EstimatedXMRPerDay(hashrate); ok {
 		d.income.Set(formatXMR(perDay, 5), "")
-		d.incomeDetail.Set("Est. per week", formatXMR(perDay*7, 4)+" XMR")
+		d.incomeDetail.Set(lang.L("Est. per week"), formatXMR(perDay*7, 4)+" XMR")
 	}
 	if perMonth, ok := st.EstimatedXMRPerMonth(hashrate); ok {
-		d.incomeDetail.Set("Est. per month", formatXMR(perMonth, monthlyDecimals([]float64{perMonth}))+" XMR")
+		d.incomeDetail.Set(lang.L("Est. per month"), formatXMR(perMonth, monthlyDecimals([]float64{perMonth}))+" XMR")
 	}
 	if netHR, ok := st.NetworkHashrate(); ok {
-		d.incomeDetail.Set("Network hashrate", formatHashrate(netHR))
+		d.incomeDetail.Set(lang.L("Network hashrate"), formatHashrate(netHR))
 	}
 	if st.NetworkDifficulty > 0 {
-		d.incomeDetail.Set("Difficulty", formatBigNumber(float64(st.NetworkDifficulty)))
+		d.incomeDetail.Set(lang.L("Difficulty"), formatBigNumber(float64(st.NetworkDifficulty)))
 	}
 	if st.RewardSharePercent > 0 {
-		d.incomeDetail.Set("Your share of the next block", fmt.Sprintf("%.3f%%", st.RewardSharePercent))
+		d.incomeDetail.Set(lang.L("Your share of the next block"), fmt.Sprintf("%.3f%%", st.RewardSharePercent))
 	}
 }
 
@@ -476,25 +477,25 @@ func (d *dashboard) refreshPower(history []stats.Sample) {
 	} else {
 		d.power.Set(emDash, "")
 	}
-	d.powerDetail.Set("Whole package", func() string {
+	d.powerDetail.Set(lang.L("Whole package"), func() string {
 		if !known {
-			return "counter not readable"
+			return lang.L("counter not readable")
 		}
 		return formatWatts(pkg, true) + " W"
 	}())
 
 	hashrate, _ := stats.Mean(history, time.Minute, stats.Hashrate)
-	d.powerDetail.Set("Efficiency", formatEfficiency(hashrate, minerWatts, known && minerKnown))
+	d.powerDetail.Set(lang.L("Efficiency"), formatEfficiency(hashrate, minerWatts, known && minerKnown))
 
 	if latest, ok := stats.Latest(history); ok {
-		d.powerDetail.Set("CPU temperature", formatTemp(latest.TempC))
+		d.powerDetail.Set(lang.L("CPU temperature"), formatTemp(latest.TempC))
 	}
 }
 
 func (d *dashboard) refreshConnection(cfg *config.Config) {
 	// Set before the early return below: a sleeping radio stalls the network
 	// whoever runs p2pool.
-	d.linkDetail.Set(WiFiPowerSaveKey, wifiPowerSaveText(d.u.sup.WiFiPowerSave()))
+	d.linkDetail.Set(lang.L(WiFiPowerSaveKey), wifiPowerSaveText(d.u.sup.WiFiPowerSave()))
 
 	if d.u.sup.Hubbed() {
 		d.refreshHub()
@@ -505,38 +506,38 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 	if p2pool == nil {
 		// manage_p2pool is off: the user runs p2pool, and all kind-miner can
 		// say is where the miner is pointed.
-		d.link.Set("Your p2pool", "")
+		d.link.Set(lang.L("Your p2pool"), "")
 		d.link.SetColor(colorForeground)
-		d.linkDetail.Set("Node", core.StratumAddr())
+		d.linkDetail.Set(lang.L("Node"), core.StratumAddr())
 		return
 	}
 	if p2pool.Ready() {
-		d.link.Set("Connected", "")
+		d.link.Set(lang.L("Connected"), "")
 		d.link.SetColor(colorOK)
 	} else {
-		d.link.Set("Syncing", "")
+		d.link.Set(lang.L("Syncing"), "")
 		d.link.SetColor(colorAccent)
 	}
 
 	addr, viaTor := d.u.sup.Node()
 	if addr != "" {
 		if viaTor {
-			addr += " · via Tor"
+			addr = fmt.Sprintf(lang.L("%s · via Tor"), addr)
 		}
-		d.linkDetail.Set("Node", addr)
+		d.linkDetail.Set(lang.L("Node"), addr)
 	}
-	d.linkDetail.Set("P2Pool chain", cfg.P2PoolChain)
+	d.linkDetail.Set(lang.L("P2Pool chain"), cfg.P2PoolChain)
 
 	st, ok := p2pool.Stats()
 	if !ok {
 		return
 	}
-	d.linkDetail.Set("Shares found", fmt.Sprintf("%d", st.SharesFound))
-	d.linkDetail.Set("You land a share", formatShareInterval(st.ShareInterval()))
+	d.linkDetail.Set(lang.L("Shares found"), fmt.Sprintf("%d", st.SharesFound))
+	d.linkDetail.Set(lang.L("You land a share"), formatShareInterval(st.ShareInterval()))
 	if occupancy, ok := st.WindowOccupancy(); ok {
-		d.linkDetail.Set("Time in the payout window", formatPercent(occupancy))
+		d.linkDetail.Set(lang.L("Time in the payout window"), formatPercent(occupancy))
 	}
-	d.linkDetail.Set("Next reward", rewardValue(st, true))
+	d.linkDetail.Set(lang.L("Next reward"), rewardValue(st, true))
 }
 
 // refreshHub fills the connection card on a machine paired with a hub: the
@@ -544,33 +545,33 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 func (d *dashboard) refreshHub() {
 	addr, viaTor := d.u.sup.Node()
 	if viaTor {
-		addr = "over Tor, away from home"
+		addr = lang.L("over Tor, away from home")
 	}
-	d.linkDetail.Set("Hub", addr)
+	d.linkDetail.Set(lang.L("Hub"), addr)
 	h, ok, err := d.u.sup.Household()
 	switch {
 	case errors.Is(err, hub.ErrWrongHub):
 		// xmrig refuses it too, so nothing is being mined for a stranger —
 		// but the user needs to know the pairing no longer matches.
-		d.link.Set(hubWrongCert, "")
+		d.link.Set(lang.L(hubWrongCert), "")
 		d.link.SetColor(colorError)
 	case err != nil || !ok:
-		d.link.Set(hubUnreachable, "")
+		d.link.Set(lang.L(hubUnreachable), "")
 		d.link.SetColor(colorAccent)
 	default:
-		d.link.Set(hubConnected, "")
+		d.link.Set(lang.L(hubConnected), "")
 		d.link.SetColor(colorOK)
 	}
 	if !ok {
 		return
 	}
-	d.linkDetail.Set("Mining to the hub", householdLine(h.Workers))
-	d.linkDetail.Set("P2Pool chain", h.Chain)
+	d.linkDetail.Set(lang.L("Mining to the hub"), householdLine(h.Workers))
+	d.linkDetail.Set(lang.L("P2Pool chain"), h.Chain)
 	if !h.StatsOK {
 		return
 	}
-	d.linkDetail.Set("Shares found", fmt.Sprintf("%d", h.Stats.SharesFound))
-	d.linkDetail.Set("Next reward", rewardValue(h.Stats, true))
+	d.linkDetail.Set(lang.L("Shares found"), fmt.Sprintf("%d", h.Stats.SharesFound))
+	d.linkDetail.Set(lang.L("Next reward"), rewardValue(h.Stats, true))
 }
 
 // householdLine summarises who is mining to the hub: "3 devices · 4.1 kH/s".
@@ -582,11 +583,10 @@ func householdLine(workers []hub.Worker) string {
 	for _, w := range workers {
 		total += float64(w.Hashrate)
 	}
-	noun := "devices"
 	if len(workers) == 1 {
-		noun = "device"
+		return fmt.Sprintf(lang.L("1 device · %s"), formatHashrate(total))
 	}
-	return fmt.Sprintf("%d %s · %s", len(workers), noun, formatHashrate(total))
+	return fmt.Sprintf(lang.L("%d devices · %s"), len(workers), formatHashrate(total))
 }
 
 func (d *dashboard) refreshChart(history []stats.Sample, cfg *config.Config, ceiling float64, paused bool) {
@@ -595,7 +595,7 @@ func (d *dashboard) refreshChart(history []stats.Sample, cfg *config.Config, cei
 	setVisible(d.legendTemp, cfg.Chart.DrawTemp)
 
 	if latest, ok := stats.Latest(history); ok {
-		setText(d.totalNow, formatPercent(clamp01(latest.Total()))+" total")
+		setText(d.totalNow, fmt.Sprintf(lang.L("%s total"), formatPercent(clamp01(latest.Total()))))
 	}
 	setText(d.backoff, "  ·  "+formatBackoff(stats.CountBackoffs(history, time.Minute), paused))
 }

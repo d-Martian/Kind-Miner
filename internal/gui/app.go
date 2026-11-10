@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"log"
 	"sync"
 	"time"
@@ -247,17 +248,17 @@ func (u *uiApp) tuckIntoTray() {
 	}
 	u.tuckAfterStart = false
 	u.win.Hide()
-	u.app.SendNotification(fyne.NewNotification(TrayNoticeTitle, TrayNoticeBody))
+	u.app.SendNotification(fyne.NewNotification(lang.L(TrayNoticeTitle), lang.L(TrayNoticeBody)))
 }
 
 // ---- screens ----
 
 func (u *uiApp) progressScreen(step core.Step) fyne.CanvasObject {
-	title := canvas.NewText(SetupTitle, colorForeground)
+	title := canvas.NewText(lang.L(SetupTitle), colorForeground)
 	title.TextSize = textSize(20)
 	title.TextStyle = fyne.TextStyle{Bold: true}
 
-	line := canvas.NewText(step.String()+"…", colorAccent)
+	line := canvas.NewText(stepText(step)+"…", colorAccent)
 	line.TextSize = textSize(15)
 
 	// The step blurbs are full paragraphs, so they must wrap: a non-wrapping
@@ -298,7 +299,10 @@ func (u *uiApp) watchStartupNote(note *widget.Label, stop <-chan struct{}) {
 	for {
 		select {
 		case <-t.C:
-			text := u.sup.StartupNote()
+			var text string
+			if addr, trouble, ok := u.sup.StartupTrouble(); ok {
+				text = startupNoteText(addr, trouble)
+			}
 			if text == note.Text {
 				continue
 			}
@@ -326,16 +330,16 @@ func (u *uiApp) dashboardScreen() fyne.CanvasObject {
 }
 
 func (u *uiApp) errorScreen(err error) fyne.CanvasObject {
-	title := canvas.NewText("Something went wrong", colorError)
+	title := canvas.NewText(lang.L("Something went wrong"), colorError)
 	title.TextSize = textSize(20)
 	title.TextStyle = fyne.TextStyle{Bold: true}
 
 	msg := widget.NewLabel(err.Error())
 	msg.Wrapping = fyne.TextWrapWord
 
-	retry := widget.NewButton("Retry", func() { u.startStartup() })
-	openCfg := widget.NewButton("Open config", func() { openInEditor(config.Path()) })
-	quit := widget.NewButton("Quit", func() { u.app.Quit() })
+	retry := widget.NewButton(lang.L("Retry"), func() { u.startStartup() })
+	openCfg := widget.NewButton(lang.L("Open config"), func() { openInEditor(config.Path()) })
+	quit := widget.NewButton(lang.L("Quit"), func() { u.app.Quit() })
 
 	buttons := container.NewHBox(retry, openCfg, widget.NewLabel(""), quit)
 	body := container.NewVBox(title, msg)
@@ -407,8 +411,8 @@ func (u *uiApp) confirmQuit() {
 		u.app.Quit()
 		return
 	}
-	dialog.ShowConfirm("Quit kind-miner?",
-		quitWarning,
+	dialog.ShowConfirm(lang.L("Quit kind-miner?"),
+		lang.L(quitWarning),
 		func(ok bool) {
 			if ok {
 				u.app.Quit()
@@ -493,13 +497,13 @@ func trayIcon(state scheduler.State, held bool) fyne.Resource {
 func stepBlurb(step core.Step) string {
 	switch step {
 	case core.StepInstallXMRig, core.StepStartXMRig:
-		return XMRigBlurb
+		return lang.L(XMRigBlurb)
 	case core.StepInstallP2Pool, core.StepStartP2Pool:
-		return P2PoolBlurb
+		return lang.L(P2PoolBlurb)
 	case core.StepStartMonerod, core.StepStartTor, core.StepSelectNode:
-		return NodeBlurb
+		return lang.L(NodeBlurb)
 	case core.StepReady:
-		return MinerBlurb
+		return lang.L(MinerBlurb)
 	}
 	return ""
 }
@@ -546,7 +550,7 @@ func (u *uiApp) hideToBackground() {
 		return
 	}
 	u.backgroundNoticed = true
-	u.app.SendNotification(fyne.NewNotification(backgroundNoticeTitle, backgroundNoticeBody))
+	u.app.SendNotification(fyne.NewNotification(lang.L(backgroundNoticeTitle), lang.L(backgroundNoticeBody)))
 	cfg := u.sup.Config()
 	go func() {
 		if err := autostart.RequestBackground(autostartOptions(), cfg.RunAtStartup); err != nil {

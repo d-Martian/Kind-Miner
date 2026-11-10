@@ -246,6 +246,16 @@ GNOME, closing the window keeps it mining; open kind-miner again from your
 apps to bring the window back. Launching it a second time always shows the
 one already running rather than starting a second miner.
 
+### Languages
+
+The window speaks English, French, Spanish, Simplified Chinese and Esperanto,
+and picks one from your desktop's language. To choose another, start it with
+`LANGUAGE` set, for example `LANGUAGE=eo kind-miner`. The translations are a
+first draft and have not yet been read by native speakers; corrections are
+welcome in `internal/gui/translations/`. The names of the kindness presets
+stay in English everywhere, because they are also the words in the config
+file. `kind-minerd`, the logs and error messages stay in English.
+
 ### From a terminal
 
 Launched from a terminal, kind-miner shows a tray icon and logs to stdout, and

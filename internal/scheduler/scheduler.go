@@ -97,6 +97,18 @@ const ReasonNodeSyncing = "Monero node is syncing"
 // hashrate.
 const ReasonP2PoolSyncing = "P2Pool is syncing"
 
+// The rest of decide's reasons. The GUI translates every reason it recognises,
+// so these are named rather than written inline, and the two with a figure in
+// them carry it as a whole %d the GUI can read back out with fmt.Sscanf; a
+// %.0f could not be scanned.
+const (
+	ReasonManualPause = "manual pause"
+	ReasonOnBattery   = "running on battery"
+	ReasonUnlocked    = "screen is unlocked"
+	ReasonBusyFormat  = "system busy · other apps at %d%%"
+	ReasonHotFormat   = "cooling down · CPU at %d°C"
+)
+
 // tickInterval is how often the machine is sampled. Short enough that the
 // dashboard chart shows the miner reacting, long enough that the sampling
 // itself is not the load.
@@ -429,7 +441,7 @@ func (s *Scheduler) setOverride(o Override, until time.Time) {
 		hook(o == OverridePause, until)
 	}
 	if o == OverridePause {
-		s.apply(0, "manual pause")
+		s.apply(0, ReasonManualPause)
 		return
 	}
 	// The next tick re-evaluates and starts mining if conditions allow.
@@ -608,7 +620,7 @@ type conditions struct {
 // monitors, a subprocess, or a clock.
 func decide(p policy, c conditions, override Override) (target float64, reason string, hard bool) {
 	if override == OverridePause {
-		return 0, "manual pause", true
+		return 0, ReasonManualPause, true
 	}
 	// The most urgent machine condition: the miner is already stopped, not
 	// just suspended, and saying so explains the missing process.
@@ -628,12 +640,12 @@ func decide(p policy, c conditions, override Override) (target float64, reason s
 		return 0, ReasonP2PoolSyncing, true
 	}
 	if p.pauseOnBattery && c.onBattery {
-		return 0, "running on battery", true
+		return 0, ReasonOnBattery, true
 	}
 	// Only enforceable where the lock state is actually observable; on a machine
 	// that cannot report it, refusing to mine at all would be a silent failure.
 	if p.onlyWhenLocked && c.lockKnown && !c.locked {
-		return 0, "screen is unlocked", true
+		return 0, ReasonUnlocked, true
 	}
 	// A syncing node is verifying every block it downloads and needs all of the
 	// machine; mining through it would stretch a sync of days into longer, on
@@ -655,7 +667,7 @@ func decide(p policy, c conditions, override Override) (target float64, reason s
 		// Soft: other work took the machine for a moment. Fall fast toward
 		// zero, but do not wipe out an accumulated allowance a transient spike
 		// should only dent.
-		return 0, fmt.Sprintf("system busy · other apps at %.0f%%", c.otherCPU*100), false
+		return 0, fmt.Sprintf(ReasonBusyFormat, int(math.Round(c.otherCPU*100))), false
 	}
 
 	// Temperature governs by degree, not by switch. This is the crux of being
@@ -666,7 +678,7 @@ func decide(p policy, c conditions, override Override) (target float64, reason s
 	// at the hard limit itself does it stop, as a last-resort safety.
 	if p.tempLimit > 0 && c.tempC > 0 {
 		if c.tempC >= p.tempLimit {
-			return 0, fmt.Sprintf("cooling down · CPU at %.0f°C", c.tempC), true
+			return 0, fmt.Sprintf(ReasonHotFormat, int(math.Round(c.tempC))), true
 		}
 		if p.thermalGovernor {
 			if factor := thermalFactor(c.tempC, p.tempLimit); factor < 1 {

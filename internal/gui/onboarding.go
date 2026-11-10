@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"log"
 	"net/url"
 	"strings"
@@ -55,29 +56,29 @@ func (u *uiApp) onboardingScreen() fyne.CanvasObject {
 
 func (o *onboarding) build() {
 	o.wallet = widget.NewEntry()
-	o.wallet.SetPlaceHolder(WalletPlaceholder)
+	o.wallet.SetPlaceHolder(lang.L(WalletPlaceholder))
 	o.wallet.SetText(o.cfg.Wallet)
 	o.feedback = canvas.NewText("", colorMuted)
 	o.feedback.TextSize = textSize(12)
 
-	o.startup = widget.NewCheck(OnboardStartupLabel, nil)
+	o.startup = widget.NewCheck(lang.L(OnboardStartupLabel), nil)
 	o.startup.SetChecked(true)
 
-	o.node = widget.NewRadioGroup([]string{nodeAutomatic, nodeOwn}, nil)
+	o.node = widget.NewRadioGroup([]string{lang.L(nodeAutomatic), lang.L(nodeOwn)}, nil)
 	if o.cfg.Mode == config.ModeP2PoolLocal {
-		o.node.Selected = nodeOwn
+		o.node.Selected = lang.L(nodeOwn)
 	} else {
-		o.node.Selected = nodeAutomatic
+		o.node.Selected = lang.L(nodeAutomatic)
 	}
-	more := widget.NewAccordion(widget.NewAccordionItem(OnboardMoreOptions,
+	more := widget.NewAccordion(widget.NewAccordionItem(lang.L(OnboardMoreOptions),
 		container.NewVBox(
-			sectionLabel("Monero node"),
+			sectionLabel(lang.L("Monero node")),
 			o.node,
-			note(OnboardNodeNote),
-			note(OnboardMoreLater),
+			note(lang.L(OnboardNodeNote)),
+			note(lang.L(OnboardMoreLater)),
 		)))
 
-	o.start = widget.NewButton(OnboardStart, o.finish)
+	o.start = widget.NewButton(lang.L(OnboardStart), o.finish)
 	o.start.Importance = widget.HighImportance
 	o.wallet.OnChanged = func(string) { o.validateWallet() }
 	o.wallet.OnSubmitted = func(string) {
@@ -88,21 +89,21 @@ func (o *onboarding) build() {
 	o.validateWallet()
 
 	help := container.NewHBox(
-		widget.NewLabel(WalletHelp),
-		widget.NewHyperlink(WalletHelpLink, parseURL(WalletHelpURL)),
+		widget.NewLabel(lang.L(WalletHelp)),
+		widget.NewHyperlink(lang.L(WalletHelpLink), parseURL(WalletHelpURL)),
 	)
 	// The disclosure sits directly under the field, above everything that
 	// can scroll: it has to be read before Start is pressed, not found later.
 	body := container.NewVBox(
-		heading(OnboardWalletTitle),
-		note(OnboardWalletBody),
-		sectionLabel("Monero payout address"),
+		heading(lang.L(OnboardWalletTitle)),
+		note(lang.L(OnboardWalletBody)),
+		sectionLabel(lang.L("Monero payout address")),
 		o.wallet,
 		o.feedback,
 		o.startup,
 		more,
 		widget.NewSeparator(),
-		note(OnboardWalletNote),
+		note(lang.L(OnboardWalletNote)),
 		help,
 	)
 	footer := container.NewBorder(nil, nil, nil, o.start)
@@ -126,7 +127,7 @@ func (o *onboarding) validateWallet() {
 		o.feedback.Color = colorMuted
 		o.start.Disable()
 	case msg == "":
-		o.feedback.Text = "✓ " + WalletOK
+		o.feedback.Text = "✓ " + lang.L(WalletOK)
 		o.feedback.Color = colorOK
 		o.start.Enable()
 	default:
@@ -141,7 +142,7 @@ func (o *onboarding) validateWallet() {
 // about keeps the value config.Defaults gave it.
 func (o *onboarding) answers(cfg *config.Config) {
 	cfg.Wallet = strings.TrimSpace(o.wallet.Text)
-	if o.node.Selected == nodeOwn {
+	if o.node.Selected == lang.L(nodeOwn) {
 		cfg.Mode = config.ModeP2PoolLocal
 	} else {
 		cfg.Mode = config.ModeP2PoolRemote

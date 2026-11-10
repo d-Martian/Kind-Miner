@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"runtime"
 	"time"
 )
@@ -105,13 +106,13 @@ func formatUptime(d time.Duration) string {
 func formatBackoff(n int, paused bool) string {
 	switch {
 	case paused:
-		return "paused"
+		return lang.L("paused")
 	case n == 0:
-		return "no interruptions this minute"
+		return lang.L("no interruptions this minute")
 	case n == 1:
-		return "stepped aside once this minute"
+		return lang.L("stepped aside once this minute")
 	default:
-		return fmt.Sprintf("stepped aside %d× this minute", n)
+		return fmt.Sprintf(lang.L("stepped aside %d× this minute"), n)
 	}
 }
 
@@ -144,7 +145,7 @@ func formatShareInterval(d time.Duration, ok bool) string {
 	if !ok {
 		return emDash
 	}
-	return "every " + formatETA(d)
+	return fmt.Sprintf(lang.L("every %s"), formatETA(d))
 }
 
 // wifiPowerSaveText renders the Wi-Fi power save row. An unreadable or wired
@@ -155,8 +156,8 @@ func wifiPowerSaveText(_ string, enabled, known bool) string {
 	case !known:
 		return emDash
 	case enabled:
-		return WiFiPowerSaveOn
+		return lang.L(WiFiPowerSaveOn)
 	default:
-		return WiFiPowerSaveOff
+		return lang.L(WiFiPowerSaveOff)
 	}
 }

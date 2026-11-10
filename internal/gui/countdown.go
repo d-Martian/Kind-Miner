@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 
 	"github.com/d-Martian/Kind-Miner/internal/scheduler"
 )
@@ -34,10 +35,10 @@ const (
 	// header saying the miner is not running.
 	labelKeepPaused = "Keep paused"
 
-	// statusStandbyPrefix opens every status line for an automatic pause. It
+	// statusStandby is every status line for an automatic pause. It
 	// is deliberately not "Paused" — that word is reserved for the user's own
 	// pause, so the two states can never be confused.
-	statusStandbyPrefix = "Standing by — "
+	statusStandby = "Standing by — %s"
 )
 
 // countdownLabel renders the remaining wait before mining ramps to full speed,
@@ -57,13 +58,13 @@ const (
 // the user is already idle.
 func countdownLabel(secs int, ok bool) string {
 	if !ok {
-		return statusIdle
+		return lang.L(statusIdle)
 	}
 	mins := (secs + 59) / 60
 	if mins <= 1 {
-		return statusAlmostFull
+		return lang.L(statusAlmostFull)
 	}
-	return fmt.Sprintf("Full speed in ~%dm", mins)
+	return fmt.Sprintf(lang.L("Full speed in ~%dm"), mins)
 }
 
 // trayStatusLine renders the tray's first line: what the miner is doing and why.
@@ -76,21 +77,21 @@ func trayStatusLine(countdown func() (int, bool), override scheduler.Override, s
 	// active: "backing off for your apps" would be a lie when the cause is
 	// heat or battery, and "paused" belongs to the user alone.
 	if override != scheduler.OverridePause && state == scheduler.StatePaused && reason != "" {
-		return statusStandbyPrefix + reason
+		return fmt.Sprintf(lang.L(statusStandby), reasonText(reason))
 	}
 	switch override {
 	case scheduler.OverridePause:
-		return statusPaused
+		return lang.L(statusPaused)
 	case scheduler.OverrideMine:
 		// Mining on request still throttles under load — say so, otherwise the
 		// throttling looks like the toggle failed.
 		if state != scheduler.StateFull {
-			return statusYielding
+			return lang.L(statusYielding)
 		}
-		return statusMineNow
+		return lang.L(statusMineNow)
 	}
 	if state != scheduler.StateFull && reason != scheduler.ReasonWaitingForIdle && reason != "" {
-		return statusYielding
+		return lang.L(statusYielding)
 	}
 	return countdownLabel(countdown())
 }
