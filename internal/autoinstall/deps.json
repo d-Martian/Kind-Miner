@@ -2,24 +2,24 @@
   "_comment": "Source of truth for runtime-downloaded miner dependencies. Each entry pins a version and the per-platform archive SHA256, verified at download time (see autoinstall.go), matching the hash-pinned pattern already used for Tor. Platforms with no upstream prebuilt are omitted (e.g. XMRig publishes no linux-arm64 static build). Maintained by the monero-miner-dependency-updater skill (apply_dependency_update.py); keep in sync with scripts/download-{xmrig,p2pool}.sh.",
   "xmrig": {
     "repo": "xmrig/xmrig",
-    "version": "6.26.0",
+    "version": "6.27.0",
     "url_template": "https://github.com/xmrig/xmrig/releases/download/v{version}/{file}",
     "assets": {
       "darwin-amd64": {
-        "file": "xmrig-6.26.0-macos-x64.tar.gz",
-        "sha256": "1da924b358c0089e361540c4a9e6f8b09538b29efeafa2379590e0f6db358ff4"
+        "file": "xmrig-6.27.0-macos-x64.tar.gz",
+        "sha256": "fc1bc58d9dbf45132e074c4be5d6ed6ddc4e2db640fa3641778961b3c660cfe7"
       },
       "darwin-arm64": {
-        "file": "xmrig-6.26.0-macos-arm64.tar.gz",
-        "sha256": "6ae4eb4216e99a201ae9a3d2c3a7c275207c5165cfc25da1f3d735d6c4829c18"
+        "file": "xmrig-6.27.0-macos-arm64.tar.gz",
+        "sha256": "6afd4500344fbf1c69040223ebd084a2c35f72e4a9ce62a640bb8a56d07b8425"
       },
       "linux-amd64": {
-        "file": "xmrig-6.26.0-linux-static-x64.tar.gz",
-        "sha256": "fc6f8ae5f64e4f17481f7e3be29a1c56949f216a998414188003eae1db20c9e5"
+        "file": "xmrig-6.27.0-linux-static-x64.tar.gz",
+        "sha256": "1357440946eff0ee02042473c2da96b0543f88ba4e45d9abde62ec7eb428ccdb"
       },
       "windows-amd64": {
-        "file": "xmrig-6.26.0-windows-x64.zip",
-        "sha256": "bba8097cb37d9b458a1cb1137876b27cde6740d17fe4ccbc086ba07d87d9e147"
+        "file": "xmrig-6.27.0-windows-x64.zip",
+        "sha256": "9511d0a00da3e7474e81bd7fb12ad58a8c95853cbd51fdc198fd2a05b6b74f34"
       }
     }
   },

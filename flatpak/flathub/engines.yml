@@ -24,7 +24,7 @@ buildsystem: simple
 build-commands:
   - |
     cd /app/lib/kind-miner/engines
-    printf '{\n  "xmrig": "6.26.0",\n  "p2pool": "4.18.1",\n  "tor": "0.4.9.9",\n  "xmrig_sha256": "%s",\n  "p2pool_sha256": "%s"\n}\n' \
+    printf '{\n  "xmrig": "6.27.0",\n  "p2pool": "4.18.1",\n  "tor": "0.4.9.18",\n  "xmrig_sha256": "%s",\n  "p2pool_sha256": "%s"\n}\n' \
       "$(sha256sum xmrig | cut -d' ' -f1)" "$(sha256sum p2pool | cut -d' ' -f1)" > engines.json
 modules:
     # libuv and libzmq from p2pool's own source release, so p2pool links exactly
@@ -94,22 +94,25 @@ modules:
         - '*.la'
       sources:
         - type: archive
-          url: https://download.open-mpi.org/release/hwloc/v2.12/hwloc-2.12.1.tar.gz
-          sha256: ffa02c3a308275a9339fbe92add054fac8e9a00cb8fe8c53340094012cb7c633
+          url: https://download.open-mpi.org/release/hwloc/v2.15/hwloc-2.15.0.tar.gz
+          sha256: f54bbdfc9f8015308c2e7bbab3e7789e47436a4a016689e5749a0c35d6877619
 
     # xmrig with exactly kind-miner's two patches: no minimum donation (upstream's
     # 1% floor connects outside Tor) and THP advice for the RandomX cache.
+    # XMRIG_ARM_NATIVE_SUPPORTED=OFF stops xmrig tuning an arm64 build to the
+    # builder's own CPU (see engines/xmrig/build.sh).
     - name: xmrig
       buildsystem: simple
       build-commands:
         - cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/app
             -DWITH_OPENCL=OFF -DWITH_CUDA=OFF -DWITH_HWLOC=ON
+            -DXMRIG_ARM_NATIVE_SUPPORTED=OFF
         - cmake --build build
         - install -Dm755 build/xmrig /app/lib/kind-miner/engines/xmrig
       sources:
         - type: archive
-          url: https://github.com/xmrig/xmrig/archive/refs/tags/v6.26.0.tar.gz
-          sha256: 5005144e78571f26586410c2b2ede2b0c72afe22f97f1708ea24cfb253c3939b
+          url: https://github.com/xmrig/xmrig/archive/refs/tags/v6.27.0.tar.gz
+          sha256: 4cf0895edae1e32042c8c0103c4a9d1fa3b3a0bf8a81ce7733ad6539514b48f0
         - type: patch
           path: ../../engines/xmrig/patches/0001-allow-zero-donation.patch
         - type: patch
@@ -141,8 +144,8 @@ modules:
         - '*.la'
       sources:
         - type: archive
-          url: https://github.com/libevent/libevent/releases/download/release-2.1.12-stable/libevent-2.1.12-stable.tar.gz
-          sha256: 92e6de1be9ec176428fd2367677e61ceffc2ee1cb119035037a27d346b0403bb
+          url: https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz
+          sha256: f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c
 
     # Tor as a client and onion service only: the relay module is for relays,
     # which kind-miner never runs.
@@ -165,5 +168,5 @@ modules:
         - /share/man
       sources:
         - type: archive
-          url: https://dist.torproject.org/tor-0.4.9.9.tar.gz
-          sha256: bd75ba7fd68f607c7806fcf70156a300aa926e9ad69a5e56a8e6414f5227e833
+          url: https://dist.torproject.org/tor-0.4.9.18.tar.gz
+          sha256: d40321e3b9fadd8783e2c9d1606586592f2c65184b1c6e81d1fbe3fd586cdc59

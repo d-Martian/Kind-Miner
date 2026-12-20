@@ -280,7 +280,7 @@ With the default setup, the only public trace is P2Pool's shared record of work,
 
 ## Building from source
 
-Requires Go 1.25+ and, for the GUI, the GL/X11/Wayland development headers. Steps and package lists: [Building from source](docs/building.md).
+Requires Go 1.26+ and, for the GUI, the GL/X11/Wayland development headers. Steps and package lists: [Building from source](docs/building.md).
 
 ---
 

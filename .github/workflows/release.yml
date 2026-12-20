@@ -57,13 +57,13 @@ jobs:
             goarch: amd64
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history: the Makefile derives VERSION from `git describe` and
           # SOURCE_DATE_EPOCH from the commit time. A shallow clone has neither.
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
@@ -118,7 +118,7 @@ jobs:
           echo "CHECKSUM=$ASSET.sha256"   >> "$GITHUB_ENV"
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true                  # review before publishing
           files: |
@@ -136,7 +136,7 @@ jobs:
     needs: draft
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -149,7 +149,7 @@ jobs:
           echo "ASSET=$asset" >> "$GITHUB_ENV"
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           files: |
@@ -167,9 +167,9 @@ jobs:
     needs: draft
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -184,7 +184,7 @@ jobs:
           mv dist/kind-miner-*-vendored-src.tar.gz dist/kind-miner-*-vendored-src.tar.gz.sha256 dist/source/
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           files: |
@@ -210,7 +210,7 @@ jobs:
             arch: arm64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Ensure podman
         run: command -v podman || { sudo apt-get update && sudo apt-get install -y --no-install-recommends podman; }
@@ -218,7 +218,7 @@ jobs:
       - name: Build xmrig
         run: scripts/build-xmrig.sh "$RUNNER_TEMP/xmrig"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: xmrig-linux-${{ matrix.arch }}
           path: ${{ runner.temp }}/xmrig/xmrig
@@ -246,14 +246,14 @@ jobs:
             platform: linux-arm64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Ensure podman
         run: command -v podman || { sudo apt-get update && sudo apt-get install -y --no-install-recommends podman; }
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: xmrig-linux-${{ matrix.arch }}
           path: ${{ runner.temp }}/xmrig
@@ -270,7 +270,7 @@ jobs:
           echo "DEB=$deb" >> "$GITHUB_ENV"
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           files: |
@@ -289,11 +289,11 @@ jobs:
     needs: [draft, xmrig]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
@@ -301,7 +301,7 @@ jobs:
       - name: Ensure podman
         run: command -v podman || { sudo apt-get update && sudo apt-get install -y --no-install-recommends podman; }
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: xmrig-linux-amd64
           path: ${{ runner.temp }}/xmrig
@@ -317,7 +317,7 @@ jobs:
           echo "DEB=$deb" >> "$GITHUB_ENV"
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           files: |
@@ -334,9 +334,9 @@ jobs:
     needs: [draft, xmrig]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
@@ -358,7 +358,7 @@ jobs:
 
       # The engines every desktop package ships, so it never downloads
       # them: this release's xmrig, and the pinned p2pool and Tor.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: xmrig-linux-amd64
           path: ${{ runner.temp }}/xmrig
@@ -376,7 +376,7 @@ jobs:
         run: bash scripts/build-appimage.sh "${GITHUB_REF_NAME}"
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           files: |
@@ -388,9 +388,9 @@ jobs:
     needs: [draft, xmrig]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
@@ -416,7 +416,7 @@ jobs:
 
       # The engines every desktop package ships, so it never downloads
       # them: this release's xmrig, and the pinned p2pool and Tor.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: xmrig-linux-amd64
           path: ${{ runner.temp }}/xmrig
@@ -435,7 +435,7 @@ jobs:
             "kind-miner-${GITHUB_REF_NAME}-linux-amd64.flatpak"
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           files: |

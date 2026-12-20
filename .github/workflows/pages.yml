@@ -44,11 +44,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -115,11 +115,11 @@ jobs:
           cp advisory/manifest.json advisory/manifest.json.minisig site/advisory/
           echo "advisory=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.debs.outputs.apt == 'true' || steps.advisory.outputs.advisory == 'true'
         with:
           path: site
 
       - id: deploy
         if: steps.debs.outputs.apt == 'true' || steps.advisory.outputs.advisory == 'true'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -434,11 +434,11 @@ func extractZip(data []byte, name string) ([]byte, error) {
 // torVersion pins the Tor Expert Bundle release. The per-platform SHA256 sums
 // below come from the build manifest at:
 //
-//	archive.torproject.org/tor-package-archive/torbrowser/15.0.15/sha256sums-unsigned-build.txt
+//	archive.torproject.org/tor-package-archive/torbrowser/16.0.4/sha256sums-unsigned-build.txt
 //
 // Tor is security-critical, so unlike XMRig/p2pool its download is verified
 // against these pinned hashes.
-const torVersion = "15.0.15"
+const torVersion = "16.0.4"
 
 type torDist struct {
 	file   string
@@ -449,13 +449,13 @@ func torDistFor() (torDist, bool) {
 	v := torVersion
 	switch {
 	case runtime.GOOS == "linux" && runtime.GOARCH == "amd64":
-		return torDist{"tor-expert-bundle-linux-x86_64-" + v + ".tar.gz", "ffc4528394442c3b33a9ccece3536511a3992c78e704756693bed7a2297ef0e7"}, true
+		return torDist{"tor-expert-bundle-linux-x86_64-" + v + ".tar.gz", "a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7"}, true
 	case runtime.GOOS == "darwin" && runtime.GOARCH == "arm64":
-		return torDist{"tor-expert-bundle-macos-aarch64-" + v + ".tar.gz", "9afb993d5d505a1cfb62d3119c25cf07674d7e9305a9a87116dcdff36c64e054"}, true
+		return torDist{"tor-expert-bundle-macos-aarch64-" + v + ".tar.gz", "cad68d130daeaa24a10a6dd3c42174f5c20cbc0a91e84a9e0a88422fafebf0c8"}, true
 	case runtime.GOOS == "darwin" && runtime.GOARCH == "amd64":
-		return torDist{"tor-expert-bundle-macos-x86_64-" + v + ".tar.gz", "664ba99389b73bc4264b0ec1dfec247b444e4ce664ea7e19d4b58081bc87cf3c"}, true
+		return torDist{"tor-expert-bundle-macos-x86_64-" + v + ".tar.gz", "ef8d2b4e251b4649816caccac4b1006c0b44aa1d61ee7f08f3e10bb7724a6fd0"}, true
 	case runtime.GOOS == "windows" && runtime.GOARCH == "amd64":
-		return torDist{"tor-expert-bundle-windows-x86_64-" + v + ".tar.gz", "8d3daf579192f3f128c0f42553dd994c640501b4b98682216d807c88004f7a96"}, true
+		return torDist{"tor-expert-bundle-windows-x86_64-" + v + ".tar.gz", "a604c095282582fb7a466a47c945715f0ea148cbe8bbfe71a070970c702dbbd9"}, true
 	}
 	return torDist{}, false
 }
