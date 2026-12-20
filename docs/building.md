@@ -6,7 +6,7 @@ cd Kind-Miner
 go build -o kind-miner ./cmd/kind-miner
 ```
 
-Requires Go 1.25+. The GUI uses [Fyne](https://fyne.io), which builds with cgo and
+Requires Go 1.26+. The GUI uses [Fyne](https://fyne.io), which builds with cgo and
 OpenGL, so the build host needs the GL/X11/Wayland development headers. On Fedora:
 
 ```sh

@@ -82,7 +82,7 @@ make verify-repro
 
 | Input | How it's pinned |
 |---|---|
-| Go toolchain | `GOTOOLCHAIN=go1.25.0` in `scripts/reproduce.sh`, matching the `go` directive in `go.mod` that CI's `setup-go` installs. A **stock** release, never a locally patched `go`. |
+| Go toolchain | `GOTOOLCHAIN=go1.26.12` in `scripts/reproduce.sh`, matching the `go` directive in `go.mod` that CI's `setup-go` installs. A **stock** release, never a locally patched `go`. |
 | Filesystem paths | `-trimpath` — no `/home/you/...` in the binary. |
 | Git state | `-buildvcs=false` — the working-tree "dirty" flag never leaks in. |
 | Build id | `-ldflags -buildid=` — drops Go's nondeterministic build id. |
@@ -97,7 +97,7 @@ make verify-repro
 
 - **The linux GUI and the `.deb`s are reproducible across hosts**, because they
   are built in `packaging/buildenv/Containerfile`: Debian 12 by index digest,
-  every package from snapshot.debian.org at one fixed moment, and Go 1.25.0 by
+  every package from snapshot.debian.org at one fixed moment, and Go 1.26.12 by
   its published SHA256. `scripts/in-build-container.sh` runs builds in it with
   the source read-only and the network off (Go modules are fetched first,
   checked by `go.sum`). The GUI uses **cgo** (Fyne/GLFW/OpenGL), so outside

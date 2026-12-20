@@ -26,7 +26,7 @@ make build-minerd     # the headless daemon: pure Go, CGO_ENABLED=0, no Fyne
 
 The GUI uses cgo (Fyne/GLFW/OpenGL), so the build host needs GL/X11/Wayland dev
 headers — see README "Building from source" for the per-distro package list.
-Go 1.25+.
+Go 1.26+.
 
 Regenerating the AppStream/README screenshots (a capture utility, skipped in
 normal runs — it renders through Fyne's software test driver, so no display or
