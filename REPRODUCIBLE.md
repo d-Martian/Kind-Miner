@@ -137,8 +137,8 @@ Caveats: each architecture is built on its own kind of machine, not
 cross-compiled, so an x86_64 host reproduces the x86_64 binary and an aarch64
 host the aarch64 one. Alpine removes superseded package versions from its
 repositories; when a pin stops installing, the build fails and the toolchain has
-to be re-pinned and the hashes re-published. libuv, hwloc and the xmrig tarball
-are pinned on first download (OpenSSL matches upstream's published SHA256).
+to be re-pinned and the hashes re-published. Where each source hash comes from
+is recorded in `engines/xmrig/sources.lock`.
 
 ## kind-minerd
 

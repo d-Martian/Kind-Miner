@@ -4,7 +4,7 @@
 # SHA256 checksums are verified before use.
 set -euo pipefail
 
-XMRIG_VERSION="6.26.0"
+XMRIG_VERSION="6.27.0"
 GITHUB="https://github.com/xmrig/xmrig/releases/download/v${XMRIG_VERSION}"
 DIST="$(dirname "$0")/../dist"
 
@@ -16,14 +16,14 @@ declare -A URLS=(
   ["windows-amd64"]="${GITHUB}/xmrig-${XMRIG_VERSION}-windows-x64.zip"
 )
 
-# SHA256 checksums for v6.26.0 — update when bumping XMRIG_VERSION.
+# SHA256 checksums for v6.27.0 — update when bumping XMRIG_VERSION.
 # Obtain with: shasum -a 256 <archive>. Kept in sync with
 # internal/autoinstall/deps.json (the runtime pin manifest).
 declare -A SUMS=(
-  ["linux-amd64"]="fc6f8ae5f64e4f17481f7e3be29a1c56949f216a998414188003eae1db20c9e5"
-  ["darwin-amd64"]="1da924b358c0089e361540c4a9e6f8b09538b29efeafa2379590e0f6db358ff4"
-  ["darwin-arm64"]="6ae4eb4216e99a201ae9a3d2c3a7c275207c5165cfc25da1f3d735d6c4829c18"
-  ["windows-amd64"]="bba8097cb37d9b458a1cb1137876b27cde6740d17fe4ccbc086ba07d87d9e147"
+  ["linux-amd64"]="1357440946eff0ee02042473c2da96b0543f88ba4e45d9abde62ec7eb428ccdb"
+  ["darwin-amd64"]="fc1bc58d9dbf45132e074c4be5d6ed6ddc4e2db640fa3641778961b3c660cfe7"
+  ["darwin-arm64"]="6afd4500344fbf1c69040223ebd084a2c35f72e4a9ce62a640bb8a56d07b8425"
+  ["windows-amd64"]="9511d0a00da3e7474e81bd7fb12ad58a8c95853cbd51fdc198fd2a05b6b74f34"
 )
 
 download_and_extract() {
