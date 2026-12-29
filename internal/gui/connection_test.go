@@ -1,11 +1,13 @@
 package gui
 
 import (
+	"image/color"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/d-Martian/Kind-Miner/internal/config"
+	"github.com/d-Martian/Kind-Miner/internal/core"
 	"github.com/d-Martian/Kind-Miner/internal/engine"
 )
 
@@ -116,5 +118,35 @@ func TestHubSettingsShowWhenOpenedInHubMode(t *testing.T) {
 	f.connectionTab(u)
 	if !f.hubBox.Visible() {
 		t.Fatal("a desktop in hub mode opened its settings with the hub section hidden")
+	}
+}
+
+// The tile read "Connected" in green for as long as p2pool was up, node or no
+// node. Green now has to mean there is a way out to both.
+func TestConnectionTileIsGreenOnlyWhenConnected(t *testing.T) {
+	peers := engine.P2PoolStats{Peers: 10, PeersKnown: true}
+	tests := []struct {
+		name  string
+		ready bool
+		fault core.ConnectionFault
+		stats engine.P2PoolStats
+		want  string
+		tint  color.Color
+	}{
+		{"node and peers", true, core.ConnectionOK, peers, linkConnected, colorOK},
+		{"p2pool still starting", false, core.ConnectionOK, engine.P2PoolStats{}, linkSyncing, colorAccent},
+		{"peers not reported yet is no fault", true, core.ConnectionOK, engine.P2PoolStats{}, linkConnected, colorOK},
+		{"the node gone, peers still there", true, core.NodeSilent, peers, linkNodeSilent, colorWarn},
+		{"the Wi-Fi off", true, core.NetworkDown, engine.P2PoolStats{PeersKnown: true}, linkNoNetwork, colorWarn},
+		{"p2pool dead", true, core.P2PoolStopped, peers, linkP2PoolStopped, colorWarn},
+		{"a node but no peers", true, core.ConnectionOK, engine.P2PoolStats{PeersKnown: true}, linkNoPeers, colorWarn},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			text, tint := connectionTile(tt.ready, tt.fault, tt.stats)
+			if text != tt.want || tint != tt.tint {
+				t.Errorf("tile = %q %v, want %q %v", text, tint, tt.want, tt.tint)
+			}
+		})
 	}
 }

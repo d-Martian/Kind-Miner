@@ -177,6 +177,10 @@ func (p *P2Pool) Start(timeout time.Duration) error {
 		}
 	}
 
+	p.statsMu.Lock()
+	p.launchedAt = time.Now()
+	p.statsMu.Unlock()
+
 	cmd, stdout, cancel, err := launch("p2pool", bin, args, func(c *exec.Cmd) { c.Dir = dir })
 	if err != nil {
 		p.mu.Unlock()

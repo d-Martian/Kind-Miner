@@ -59,7 +59,7 @@ every 2 seconds:
   hard stop — allowance 0 at once:
     paused or snoozed by you
     memory short                          ← xmrig stopped outright, not paused
-    held                                  ← p2pool on an island, or the advisory
+    held                                  ← no connection, p2pool on an island, or the advisory
     on battery, with pause_on_battery
     screen unlocked, with mine_only_when_locked
     a game holding GameMode
@@ -111,7 +111,15 @@ The tray icon reflects state in real time:
 | 🟠 colour | Mining | Running at least 90% of the time |
 | 🟠 dim | Stepping aside | Running less than 90% of the time |
 | ⚫ grey | Paused | Suspended — load, battery, heat, or you |
-| ⚫ grey, amber badge | Held | Mining would not pay, or is not safe: p2pool is alone on a sidechain of its own, so shares would never pay, or the [advisory](headless.md#the-advisory) says an engine needs updating. The menu says why; mining resumes by itself once that clears |
+| ⚫ grey, amber badge | Held | Mining would not pay, or is not safe: p2pool has lost its Monero node or the network, or is alone on a sidechain of its own, so shares would never pay, or the [advisory](headless.md#the-advisory) says an engine needs updating. The menu says why; mining resumes by itself once that clears |
+
+Without its Monero node p2pool keeps handing out work for the last block it knew
+of, so a lost connection looks like healthy mining too. When p2pool has heard
+nothing from the node for three minutes — a live one announces something every
+few seconds — mining is held, and the dashboard says whether it is the node or
+the whole network that is gone. It resumes by itself a minute or two after the
+connection is back. A computer paired with a hub does the same when the hub
+loses its node.
 
 p2pool on an island looks like healthy mining: it takes every share and never
 pays, because nobody else is on its chain. Once a minute kind-miner checks that

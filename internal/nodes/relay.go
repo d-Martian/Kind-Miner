@@ -9,6 +9,7 @@ import (
 	"net"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -40,6 +41,10 @@ type Relay struct {
 	conns   map[net.Conn]struct{}
 	closed  bool
 	failing bool
+
+	// heard is when the node last sent anything, in Unix nanoseconds; see
+	// LastHeard.
+	heard atomic.Int64
 }
 
 // relayDialTimeout bounds one connection through Tor to the node. It matches
@@ -112,6 +117,32 @@ func listenPairAnyPort(host string) ([2]net.Listener, error) {
 	return [2]net.Listener{rpc, zmq}, err
 }
 
+// LastHeard is when anything last arrived from the node itself, or the zero
+// time if nothing has. p2pool cannot tell: the relay completes p2pool's ZMQ
+// handshake before it has reached the node (see forwardZMQ), so with the
+// network down p2pool sees one successful reconnect after another.
+func (r *Relay) LastHeard() time.Time {
+	ns := r.heard.Load()
+	if ns == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, ns)
+}
+
+// fromNode is the node's side of a relayed connection, noting when it speaks.
+type fromNode struct {
+	io.Reader
+	relay *Relay
+}
+
+func (f fromNode) Read(p []byte) (int, error) {
+	n, err := f.Reader.Read(p)
+	if n > 0 {
+		f.relay.heard.Store(time.Now().UnixNano())
+	}
+	return n, err
+}
+
 // Local is the loopback node p2pool should follow instead of the onion.
 func (r *Relay) Local() Node { return r.local }
 
@@ -158,7 +189,7 @@ func (r *Relay) forward(local net.Conn, target string) {
 		return
 	}
 	defer r.untrack(remote)
-	splice(local, remote)
+	r.splice(local, remote)
 }
 
 // localHandshakeTimeout bounds p2pool's half of a ZMQ handshake, which runs
@@ -236,7 +267,7 @@ func (r *Relay) forwardZMQ(local net.Conn, target string) {
 		return
 	}
 	defer r.untrack(d.conn)
-	splice(local, d.conn)
+	r.splice(local, d.conn)
 }
 
 // errRelayClosed is a connection the relay refused because it is closing.
@@ -246,14 +277,14 @@ var errRelayClosed = errors.New("tor relay: closed")
 // other copy unblocks. There is deliberately no idle timeout: a ZMQ
 // subscription is quiet for minutes between blocks, and cutting it would
 // lose the next block notification.
-func splice(local, remote net.Conn) {
+func (r *Relay) splice(local, remote net.Conn) {
 	done := make(chan struct{}, 2)
-	pipe := func(dst, src net.Conn) {
+	pipe := func(dst io.Writer, src io.Reader) {
 		_, _ = io.Copy(dst, src)
 		done <- struct{}{}
 	}
 	go pipe(remote, local)
-	go pipe(local, remote)
+	go pipe(local, fromNode{remote, r})
 	<-done
 	local.Close()
 	remote.Close()

@@ -242,10 +242,16 @@ bool (`Session.Locked`, `Power.Watts`) so callers can't read "not locked" or
   signs `advisory/manifest.json`; `pages.yml` verifies and publishes it with
   the apt repository, since a Pages deploy replaces the whole site. It holds
   the miner only through `Supervisor.setHold`, which shares the scheduler's
-  one hold with the island check. A manifest lives at most 60 days, so it
+  one hold with the island and connection checks. A manifest lives at most 60 days, so it
   must be re-signed within that even when nothing changes.
 - `p2poolapi.go` parses p2pool's JSON stat files; field names are tied to the
   pinned p2pool version and need re-checking when that pin moves.
+- **p2pool keeps serving jobs after it loses its node**, so xmrig's hashrate
+  says nothing about the connection. `core/connection.go` judges it by
+  `zmq_last_active`, which p2pool also resets on every successful reconnect;
+  behind the Tor relay that is every attempt, so there `Relay.LastHeard` is
+  the figure that counts. A connection fault must never fail an engine
+  probation (`observe` in `cmd/kind-minerd/engines.go`).
 
 ## Conventions
 
