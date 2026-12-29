@@ -52,7 +52,8 @@ The apt package upgrades itself weekly from its own repository over Tor (see
   15 minutes to show they work — p2pool synced, not on an island, xmrig
   hashing whenever it is allowed to — and if they do not, kind-minerd goes
   back to the previous pair, if that one has worked here before, and says so
-  in `kind-minerd status` and `doctor` until a release brings a new pair.
+  in `kind-minerd status` and `doctor` until a release brings a new pair. A
+  network outage is not held against them: the verdict waits until it is over.
 
 ### As a service, by hand
 

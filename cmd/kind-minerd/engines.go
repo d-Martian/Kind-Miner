@@ -130,13 +130,28 @@ func observe(sup *core.Supervisor, now time.Time) rollout.Observation {
 		o.P2PoolSynced = ok && now.Sub(st.UpdatedAt) < 2*time.Minute
 	}
 	if s := sup.Scheduler(); s != nil {
-		o.Island, _ = s.Held()
+		held, _ := s.Held()
+		blameHold(&o, sup.Connection(), held)
 		_, duty := s.Allowance()
 		o.MinerAllowed = duty > 0
 		rate, _ := stats.Mean(s.History(), time.Minute, stats.Hashrate)
 		o.Hashing = rate > 0
 	}
 	return o
+}
+
+// blameHold records why the miner is held, if it is. The hold has several
+// sources and only some are the pair's doing: taking a Wi-Fi outage for an
+// island would roll back engines there is nothing wrong with.
+func blameHold(o *rollout.Observation, fault core.ConnectionFault, held string) {
+	switch fault {
+	case core.ConnectionOK:
+		o.Island = held
+	case core.P2PoolStopped:
+		o.P2PoolStopped = true
+	default:
+		o.Offline = true
+	}
 }
 
 // probationInterval is how often a pair on probation is looked at.

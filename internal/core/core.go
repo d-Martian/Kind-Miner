@@ -93,6 +93,9 @@ type Supervisor struct {
 	payouts *stats.Payouts
 	// islandStop ends the sidechain health check; nil when p2pool is not ours.
 	islandStop chan struct{}
+	// connectionStop ends the check that p2pool still hears from its node; nil
+	// when p2pool is not ours.
+	connectionStop chan struct{}
 
 	mu sync.Mutex
 	// started is when mining actually began, which is what the dashboard's
@@ -126,6 +129,9 @@ type Supervisor struct {
 	bin binaries
 	// holds are the parts of the scheduler's hold, by source; see setHold.
 	holds map[string]string
+	// connection is what cuts this machine's mining off, if anything does; see
+	// setConnection.
+	connection ConnectionFault
 	// adv is the advisory's standing, and advisoryStop ends its watch.
 	adv          AdvisoryStatus
 	advisoryStop chan struct{}
@@ -417,9 +423,14 @@ func (s *Supervisor) startMiner(pairing hub.Pairing, emit func(Step)) error {
 
 // startScheduler starts the scheduler on the running miner, and what runs
 // beside it for as long as the miner does: the ledger's periodic save, the
-// sidechain health check when p2pool is ours, and the advisory.
+// connection and sidechain health checks when p2pool is ours, and the advisory.
 func (s *Supervisor) startScheduler() {
-	s.sched = scheduler.New(s.cfg, s.xmrig)
+	sched := scheduler.New(s.cfg, s.xmrig)
+	// Under the lock: on a paired machine the household watch is already
+	// running, and holds the miner through it.
+	s.mu.Lock()
+	s.sched = sched
+	s.mu.Unlock()
 	restoreLedger(s.sched.Ledger(), ledgerPath())
 	keepPauseAcrossRestarts(s.sched, snoozePath())
 	s.ledgerStop = make(chan struct{})
@@ -428,6 +439,8 @@ func (s *Supervisor) startScheduler() {
 	if s.p2pool != nil {
 		s.islandStop = make(chan struct{})
 		go s.watchIslands(s.islandStop)
+		s.connectionStop = make(chan struct{})
+		go s.watchConnection(s.connectionStop)
 	}
 	s.advisoryStop = make(chan struct{})
 	go s.watchAdvisory(s.advisoryStop)
@@ -549,6 +562,7 @@ func (s *Supervisor) Shutdown() {
 	// pool first would leave xmrig hashing against a dead stratum for as long as
 	// p2pool takes to write its ~450 MB cache out.
 	endWatch(&s.islandStop)
+	endWatch(&s.connectionStop)
 	endWatch(&s.advisoryStop)
 	if s.sched != nil {
 		s.sched.Stop()

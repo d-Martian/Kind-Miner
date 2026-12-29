@@ -500,13 +500,10 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 		d.linkDetail.Set("Node", core.StratumAddr())
 		return
 	}
-	if p2pool.Ready() {
-		d.link.Set("Connected", "")
-		d.link.SetColor(colorOK)
-	} else {
-		d.link.Set("Syncing", "")
-		d.link.SetColor(colorAccent)
-	}
+	st, ok := p2pool.Stats()
+	text, tint := connectionTile(p2pool.Ready(), d.u.sup.Connection(), st)
+	d.link.Set(text, "")
+	d.link.SetColor(tint)
 
 	addr, viaTor := d.u.sup.Node()
 	if addr != "" {
@@ -517,7 +514,6 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 	}
 	d.linkDetail.Set("P2Pool chain", cfg.P2PoolChain)
 
-	st, ok := p2pool.Stats()
 	if !ok {
 		return
 	}
@@ -527,6 +523,34 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 		d.linkDetail.Set("Time in the payout window", formatPercent(occupancy))
 	}
 	d.linkDetail.Set("Next reward", rewardValue(st, true))
+}
+
+// connectionTile is the connection card's headline on a machine running its
+// own p2pool. "Connected" has to mean the whole way out, to the Monero node and
+// the pool's peers. It used to mean only that p2pool had come up, and stayed
+// green through hours of mining to nothing after the node went away.
+func connectionTile(ready bool, fault core.ConnectionFault, st engine.P2PoolStats) (string, color.Color) {
+	switch {
+	case fault != core.ConnectionOK:
+		return faultLabel(fault), colorWarn
+	case !ready:
+		return linkSyncing, colorAccent
+	case st.PeersKnown && st.Peers == 0:
+		return linkNoPeers, colorWarn
+	}
+	return linkConnected, colorOK
+}
+
+// faultLabel is a connection fault in the few words a tile has room for; the
+// header gives the reason in full.
+func faultLabel(f core.ConnectionFault) string {
+	switch f {
+	case core.NetworkDown:
+		return linkNoNetwork
+	case core.P2PoolStopped:
+		return linkP2PoolStopped
+	}
+	return linkNodeSilent
 }
 
 // refreshHub fills the connection card on a machine paired with a hub: the
@@ -547,6 +571,10 @@ func (d *dashboard) refreshHub() {
 	case err != nil || !ok:
 		d.link.Set(hubUnreachable, "")
 		d.link.SetColor(colorAccent)
+	case d.u.sup.Connection() != core.ConnectionOK:
+		// The hub answers, but is cut off itself.
+		d.link.Set(faultLabel(d.u.sup.Connection()), "")
+		d.link.SetColor(colorWarn)
 	default:
 		d.link.Set(hubConnected, "")
 		d.link.SetColor(colorOK)
