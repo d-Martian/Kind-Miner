@@ -60,6 +60,7 @@ every 2 seconds:
     paused or snoozed by you
     memory short                          ← xmrig stopped outright, not paused
     held                                  ← no connection, p2pool on an island, or the advisory
+    p2pool still syncing the sidechain
     on battery, with pause_on_battery
     screen unlocked, with mine_only_when_locked
     a game holding GameMode
@@ -110,7 +111,7 @@ The tray icon reflects state in real time:
 |---|---|---|
 | 🟠 colour | Mining | Running at least 90% of the time |
 | 🟠 dim | Stepping aside | Running less than 90% of the time |
-| ⚫ grey | Paused | Suspended — load, battery, heat, or you |
+| ⚫ grey | Paused | Suspended — load, battery, heat, P2Pool still syncing, or you |
 | ⚫ grey, amber badge | Held | Mining would not pay, or is not safe: p2pool has lost its Monero node or the network, or is alone on a sidechain of its own, so shares would never pay, or the [advisory](headless.md#the-advisory) says an engine needs updating. The menu says why; mining resumes by itself once that clears |
 
 Without its Monero node p2pool keeps handing out work for the last block it knew
@@ -126,6 +127,15 @@ pays, because nobody else is on its chain. Once a minute kind-miner checks that
 p2pool has peers, that the sidechain is long and still moving, and that the pool
 is much bigger than this machine. If any check fails for three minutes, mining
 is held until they pass again.
+
+A freshly started p2pool has the same problem for a minute or two: it hands out
+work before it has caught up with the sidechain, and a share found then starts
+a chain of its own and is lost. So mining stands by until p2pool's chain tip is
+the real sidechain, and the dashboard says "P2Pool syncing…" under the
+hashrate. On a slow node p2pool can take more than three minutes just to open
+its Stratum port; kind-miner keeps waiting, for up to 15 minutes, as long as
+p2pool is still working on the node, and the startup screen names the node and
+its ping.
 
 ## The resource chart
 

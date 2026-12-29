@@ -287,7 +287,7 @@ func TestReadStatsDatesTheNodesLastWord(t *testing.T) {
 				t.Fatal(err)
 			}
 			p := NewP2Pool(P2PoolOptions{DataAPIDir: dir})
-			p.launchedAt = tt.launched
+			p.launched = tt.launched
 			p.readStats()
 			s, _ := p.Stats()
 			if !s.NodeHeard.Equal(tt.heard) {

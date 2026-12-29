@@ -4,6 +4,9 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
+	"github.com/d-Martian/Kind-Miner/internal/config"
+	"github.com/d-Martian/Kind-Miner/internal/core"
 	"github.com/d-Martian/Kind-Miner/internal/hub"
 	"strings"
 	"testing"
@@ -217,5 +220,55 @@ func TestPowerTileLeavesWhenTheCounterIsUnreadable(t *testing.T) {
 	d.showPowerTile(true)
 	if !d.power.Object().Visible() {
 		t.Error("the power tile does not come back once the counter reads")
+	}
+}
+
+func TestHashTileCaption(t *testing.T) {
+	tests := []struct {
+		name   string
+		paused bool
+		reason string
+		want   string
+	}{
+		{name: "mining shows the plain caption", want: hashTileLabel},
+		{name: "waiting for P2Pool says so beside the zero", paused: true, reason: scheduler.ReasonP2PoolSyncing, want: hashTileSyncingLabel},
+		{name: "any other stop leaves the explaining to the header", paused: true, reason: "running on battery", want: hashTileLabel},
+		{name: "the user's pause is not a wait for P2Pool", paused: true, reason: "manual pause", want: hashTileLabel},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, _ := hashTileCaption(tt.paused, tt.reason); got != tt.want {
+				t.Errorf("caption = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestStatusSummaryWaitsForP2PoolWithoutAlarm(t *testing.T) {
+	// It ends by itself and needs nothing from the user, so it reads like heat
+	// or a busy machine, not like a hold.
+	text, tint := statusSummary(scheduler.StatePaused, scheduler.ReasonP2PoolSyncing, false, scheduler.OverrideNone,
+		kindness.Get(kindness.Polite), func() (int, bool) { return 0, false }, coreCounts{})
+	if !strings.HasPrefix(text, "Standing by") || !strings.Contains(text, "P2Pool is syncing") || !strings.Contains(text, "resumes on its own") {
+		t.Errorf("status = %q; want it standing by for P2Pool, resuming on its own", text)
+	}
+	if tint == colorWarn {
+		t.Error("waiting for P2Pool is tinted as a fault")
+	}
+}
+
+func TestStartupNoteTakesTheBlurbsPlace(t *testing.T) {
+	test.NewApp()
+	for _, shown := range []bool{false, true} {
+		u := &uiApp{sup: core.New(config.Defaults())}
+		u.startupNote = widget.NewLabel("Still waiting: the node answers slowly.")
+		u.noteShown = shown
+		u.progressScreen(core.StepStartP2Pool)
+		if u.startupBlurb == nil {
+			t.Fatal("progressScreen did not record its blurb for the note to stand in for")
+		}
+		if got := u.startupBlurb.Visible(); got == shown {
+			t.Errorf("note shown %v: blurb visible %v; want only one of them", shown, got)
+		}
 	}
 }

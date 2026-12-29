@@ -72,6 +72,16 @@ const (
 	MinerBlurb = "Bringing all the pieces together and inviting your computer to begin earning. From here, kind-miner lives in your system tray — working when you don't need the machine, and stepping aside the moment you do."
 )
 
+// The hashrate tile's caption, and what it says instead while mining waits for
+// P2Pool to catch up, so the zero beside it reads as waiting rather than broken.
+// The header carries the full sentence. The caption must stay no wider than the
+// usual one: "Waiting for P2Pool to sync" overflowed the tile, and a caption
+// that widens the dashboard's minimum makes the window jump on every sync.
+const (
+	hashTileLabel        = "Hashrate · 5s avg"
+	hashTileSyncingLabel = "P2Pool syncing…"
+)
+
 // Warning shown when the active wireless link runs with 802.11 power save on.
 //
 // It names the remedy rather than only the problem: the failure it describes

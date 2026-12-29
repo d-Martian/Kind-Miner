@@ -49,14 +49,16 @@ type pressureSource interface {
 	Pressured() (pressured, known bool)
 }
 
-type syncSource interface {
+// SyncSource reports whether something mining depends on has caught up.
+// known is false when that cannot be told, which must not read as "syncing".
+type SyncSource interface {
 	Synced() (synced, known bool)
 }
 
 // nodoControl holds the Nodo-specific samplers and the cluster state.
 type nodoControl struct {
 	pressure []pressureSource
-	sync     syncSource
+	sync     SyncSource
 	// little and all are the low-power cluster and every core. When they are
 	// the same length there is nothing to widen into.
 	little, all []int

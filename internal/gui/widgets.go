@@ -62,6 +62,15 @@ func (t *statTile) Set(value, unit string) {
 	}
 }
 
+// SetLabel replaces the caption under the value, and its tint.
+func (t *statTile) SetLabel(label string, c color.Color) {
+	if t.label.Text != label || t.label.Color != c {
+		t.label.Text = label
+		t.label.Color = c
+		t.label.Refresh()
+	}
+}
+
 // SetColor tints the value, used to show connection state.
 func (t *statTile) SetColor(c color.Color) {
 	if t.value.Color != c {

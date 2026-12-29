@@ -86,6 +86,15 @@ type uiApp struct {
 	// dash is the live dashboard, created when that screen is first shown.
 	dash *dashboard
 
+	// startupNote says what startup is waiting on, in place of the step's
+	// blurb while it has something to say; see watchStartupNote. startupMu
+	// guards the blurb it stands in for and whether it is showing, because the
+	// steps and the watch run on different goroutines.
+	startupNote  *widget.Label
+	startupMu    sync.Mutex
+	startupBlurb fyne.CanvasObject
+	noteShown    bool
+
 	// system tray
 	// tray renders the system tray; nil without one. See tray.go.
 	tray trayRenderer
@@ -173,16 +182,25 @@ func (u *uiApp) setScreen(content fyne.CanvasObject, size fyne.Size) {
 // startStartup swaps to the progress screen and runs the supervisor bring-up
 // on a background goroutine.
 func (u *uiApp) startStartup() {
+	u.startupNote = widget.NewLabel("")
+	u.startupNote.Wrapping = fyne.TextWrapWord
+	u.startupNote.Hide()
+	u.startupMu.Lock()
+	u.startupBlurb, u.noteShown = nil, false
+	u.startupMu.Unlock()
 	u.setScreen(u.progressScreen(core.StepInstallXMRig), setupSize)
 	go u.runStartup()
 }
 
 func (u *uiApp) runStartup() {
+	stop := make(chan struct{})
+	go u.watchStartupNote(u.startupNote, stop)
 	err := startOrTearDown(u.sup, func(st core.Step) {
 		// Only the text changes between steps, so the window is left alone —
 		// re-resizing on every step would undo a resize the user just made.
 		u.win.SetContent(u.progressScreen(st))
 	})
+	close(stop)
 	if err != nil {
 		u.setScreen(u.errorScreen(err), setupSize)
 		u.showWindow()
@@ -259,7 +277,44 @@ func (u *uiApp) progressScreen(step core.Step) fyne.CanvasObject {
 	bar := widget.NewProgressBarInfinite()
 
 	body := container.NewVBox(title, widget.NewLabel(""), line, bar, widget.NewLabel(""), blurb)
+	if u.startupNote != nil {
+		// The note takes the blurb's place rather than sitting above it: both
+		// at once pushed the blurb past the bottom of the window.
+		u.startupMu.Lock()
+		u.startupBlurb = blurb
+		setVisible(blurb, !u.noteShown)
+		u.startupMu.Unlock()
+		body.Add(u.startupNote)
+	}
 	return container.NewPadded(body)
+}
+
+// watchStartupNote keeps note on what startup is waiting for, until stop
+// closes. It polls rather than being told, because the waiting happens deep
+// inside Start, which reports only its steps.
+func (u *uiApp) watchStartupNote(note *widget.Label, stop <-chan struct{}) {
+	t := time.NewTicker(2 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-t.C:
+			text := u.sup.StartupNote()
+			if text == note.Text {
+				continue
+			}
+			show := text != ""
+			note.SetText(text)
+			u.startupMu.Lock()
+			u.noteShown = show
+			if u.startupBlurb != nil {
+				setVisible(u.startupBlurb, !show)
+			}
+			u.startupMu.Unlock()
+			setVisible(note, show)
+		case <-stop:
+			return
+		}
+	}
 }
 
 func (u *uiApp) dashboardScreen() fyne.CanvasObject {

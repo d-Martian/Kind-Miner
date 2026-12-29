@@ -92,6 +92,11 @@ const (
 // node to finish syncing.
 const ReasonNodeSyncing = "Monero node is syncing"
 
+// ReasonP2PoolSyncing is the state reason while mining waits for p2pool to
+// catch up with the sidechain. The GUI matches on it to say so beside the
+// hashrate.
+const ReasonP2PoolSyncing = "P2Pool is syncing"
+
 // tickInterval is how often the machine is sampled. Short enough that the
 // dashboard chart shows the miner reacting, long enough that the sampling
 // itself is not the load.
@@ -148,6 +153,9 @@ type Scheduler struct {
 
 	// nodo is the guest-on-a-node control, nil unless mine_on_nodo is set.
 	nodo *nodoControl
+	// poolSync is the p2pool the miner hands its shares to, while it is ours;
+	// see WatchPoolSync.
+	poolSync SyncSource
 
 	// cores is the machine's logical CPU count — the denominator that turns a
 	// CPU allowance into a duty fraction. A field rather than a call to runtime
@@ -477,6 +485,15 @@ func (s *Scheduler) SetHold(reason string) {
 	s.mu.Unlock()
 }
 
+// WatchPoolSync stops mining while src, the p2pool the miner hands its shares
+// to, has not caught up with the sidechain. Shares found before then land on
+// a chain of p2pool's own and are lost, so the CPU they cost buys nothing.
+func (s *Scheduler) WatchPoolSync(src SyncSource) {
+	s.mu.Lock()
+	s.poolSync = src
+	s.mu.Unlock()
+}
+
 // Held reports the fault holding mining, if any. The GUI uses it to tell a
 // problem that needs the user's attention apart from an ordinary stand-down.
 func (s *Scheduler) Held() (reason string, held bool) {
@@ -565,6 +582,9 @@ type conditions struct {
 	// nodeSyncing reports the Monero node this machine serves still catching
 	// up. Only set on a Nodo, and only when the node actually said so.
 	nodeSyncing bool
+	// poolSyncing reports our p2pool still catching up with the sidechain,
+	// only when it actually said so.
+	poolSyncing bool
 	// gameActive reports a game holding GameMode.
 	gameActive bool
 	// memoryShort reports the memory guard holding the miner stopped.
@@ -600,6 +620,12 @@ func decide(p policy, c conditions, override Override) (target float64, reason s
 	// reason the user may have to act on.
 	if p.hold != "" {
 		return 0, p.hold, true
+	}
+	// For the same reason as the hold — nothing mined now pays — but it ends
+	// by itself, so it is no fault, and it comes first because it is why a
+	// freshly started miner shows no hashrate.
+	if c.poolSyncing {
+		return 0, ReasonP2PoolSyncing, true
 	}
 	if p.pauseOnBattery && c.onBattery {
 		return 0, "running on battery", true
@@ -786,6 +812,13 @@ func (s *Scheduler) observe(p policy, override Override) conditions {
 		// and reading that as a sync would stop mining forever with no reason
 		// the owner could act on.
 		c.nodeSyncing = known && !synced
+	}
+	s.mu.Lock()
+	poolSync := s.poolSync
+	s.mu.Unlock()
+	if poolSync != nil {
+		synced, known := poolSync.Synced()
+		c.poolSyncing = known && !synced
 	}
 	return c
 }

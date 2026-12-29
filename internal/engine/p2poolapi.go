@@ -191,10 +191,14 @@ func (p *P2Pool) readStats() {
 		UpdatedAt:  time.Now(),
 	}
 
+	p.mu.Lock()
+	launched := p.launched
+	p.mu.Unlock()
+
 	p.statsMu.Lock()
 	// The files outlive the process that wrote them. One from before this
 	// p2pool started would date the node's last word to the previous run.
-	if p2pErr == nil && p2pAt.After(p.launchedAt) {
+	if p2pErr == nil && p2pAt.After(launched) {
 		s.ReportedAt = p2pAt
 		if p2p.ZMQLastActive != nil {
 			s.NodeHeard = p2pAt.Add(-time.Duration(*p2p.ZMQLastActive) * time.Second)
@@ -410,6 +414,4 @@ type statsState struct {
 	statsMu sync.Mutex
 	stats   P2PoolStats
 	statsOK bool
-	// launchedAt is when the running p2pool was started.
-	launchedAt time.Time
 }
