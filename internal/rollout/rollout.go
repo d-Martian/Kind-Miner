@@ -37,6 +37,12 @@ type Observation struct {
 	P2PoolSynced bool
 	// Island is the island check's reason for holding the miner, if it is.
 	Island string
+	// Offline: p2pool has lost its Monero node, or the whole network. That is
+	// the house's Wi-Fi or the node's owner, not the pair, and going back to
+	// other engines would not bring it back.
+	Offline bool
+	// P2PoolStopped: p2pool stopped reporting after it had synced.
+	P2PoolStopped bool
 	// MinerAllowed: the scheduler gave xmrig CPU at this moment. A Nodo
 	// that does not mine on itself, or a desktop in use, never does, and
 	// xmrig cannot then be judged.
@@ -71,7 +77,8 @@ func NewCheck(now time.Time) *Check { return &Check{started: now} }
 //
 // Nothing is judged before Probation has passed. A pair that looks fine at
 // minute two may still be on an island the check has not yet had the grace
-// to name, and passing it early would record it as healthy for good.
+// to name, and passing it early would record it as healthy for good. Nor is
+// anything judged while offline: the verdict waits for the network.
 func (c *Check) Observe(now time.Time, o Observation) (Verdict, string) {
 	c.last = o
 	c.synced = c.synced || !o.P2PoolExpected || o.P2PoolSynced
@@ -83,6 +90,10 @@ func (c *Check) Observe(now time.Time, o Observation) (Verdict, string) {
 	switch {
 	case !c.synced:
 		return Failed, fmt.Sprintf("p2pool did not sync within %s", Probation)
+	case c.last.P2PoolStopped:
+		return Failed, "p2pool stopped responding"
+	case c.last.Offline:
+		return Pending, ""
 	case c.last.Island != "":
 		return Failed, "p2pool is on an island: " + c.last.Island
 	case c.allowed && !c.hashed:

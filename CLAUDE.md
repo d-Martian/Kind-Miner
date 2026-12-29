@@ -26,7 +26,7 @@ make build-minerd     # the headless daemon: pure Go, CGO_ENABLED=0, no Fyne
 
 The GUI uses cgo (Fyne/GLFW/OpenGL), so the build host needs GL/X11/Wayland dev
 headers — see README "Building from source" for the per-distro package list.
-Go 1.25+.
+Go 1.26+.
 
 Regenerating the AppStream/README screenshots (a capture utility, skipped in
 normal runs — it renders through Fyne's software test driver, so no display or
@@ -189,10 +189,14 @@ bool (`Session.Locked`, `Power.Watts`) so callers can't read "not locked" or
   `throttle_sensitivity` → `kindness`) and `Save` drops the dead key via
   `omitempty`. `Load` also has to distinguish "key absent" from "key set to the
   default", which is why `Kindness` is blanked before unmarshalling.
-- Changing config keys touches `config.example.yaml` and the README config
-  block; the settings window groups the same keys and must say when a change
+- Changing config keys touches `config.example.yaml` and the config block in
+  `docs/configuration.md`; the settings window groups the same keys and must say when a change
   needs a restart (wallet, mode, node, sidechain) versus taking effect live
   (kindness, chart, pause conditions — via `Scheduler.UpdateRuntime`).
+- **The hub's user guide is `docs/hub.md`**: setup, pairing codes, the
+  `pair --name` pools block (also what a mining proxy uses), the onion,
+  ports and trust. A change to `internal/hub`, `cmd/kind-minerd` setup/pair, or
+  the hub config keys must keep it true.
 - **p2pool listens on one stratum port.** Given two (3333 and the hub's
   18087) 4.18 panics, so a hub moves its own miner onto the hub port over
   loopback; TLS is detected per connection. `Supervisor.stratumPort` owns this.
@@ -238,10 +242,16 @@ bool (`Session.Locked`, `Power.Watts`) so callers can't read "not locked" or
   signs `advisory/manifest.json`; `pages.yml` verifies and publishes it with
   the apt repository, since a Pages deploy replaces the whole site. It holds
   the miner only through `Supervisor.setHold`, which shares the scheduler's
-  one hold with the island check. A manifest lives at most 60 days, so it
+  one hold with the island and connection checks. A manifest lives at most 60 days, so it
   must be re-signed within that even when nothing changes.
 - `p2poolapi.go` parses p2pool's JSON stat files; field names are tied to the
   pinned p2pool version and need re-checking when that pin moves.
+- **p2pool keeps serving jobs after it loses its node**, so xmrig's hashrate
+  says nothing about the connection. `core/connection.go` judges it by
+  `zmq_last_active`, which p2pool also resets on every successful reconnect;
+  behind the Tor relay that is every attempt, so there `Relay.LastHeard` is
+  the figure that counts. A connection fault must never fail an engine
+  probation (`observe` in `cmd/kind-minerd/engines.go`).
 
 ## Conventions
 

@@ -63,8 +63,8 @@ func applyAdvisoryNodes() {
 }
 
 // setHold holds the miner for reason from source, or releases source's hold
-// for "". The scheduler has one hold; the island check and the advisory
-// each own a part of it, so neither releasing clears the other's.
+// for "". The scheduler has one hold; the connection check, the island check
+// and the advisory each own a part of it, so none releasing clears another's.
 func (s *Supervisor) setHold(source, reason string) {
 	s.mu.Lock()
 	if s.holds == nil {
@@ -84,10 +84,15 @@ func (s *Supervisor) setHold(source, reason string) {
 }
 
 // combineHolds is the one hold reason the scheduler shows: the advisory's
-// first, since an update is the one thing the user can act on.
+// first, since an update is the one thing the user can act on. A lost
+// connection stands for whatever the island check says beside it: p2pool with
+// no network has no peers either, and that is one fault, not two.
 func combineHolds(holds map[string]string) string {
 	var parts []string
-	for _, src := range []string{"advisory", "island"} {
+	for _, src := range []string{"advisory", "connection", "island"} {
+		if src == "island" && holds["connection"] != "" {
+			continue
+		}
 		if r := holds[src]; r != "" {
 			parts = append(parts, r)
 		}

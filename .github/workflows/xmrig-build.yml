@@ -37,7 +37,7 @@ jobs:
             arch: arm64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Ensure podman
         run: command -v podman || { sudo apt-get update && sudo apt-get install -y --no-install-recommends podman; }
@@ -63,7 +63,7 @@ jobs:
             --no-color --log-file="$RUNNER_TEMP/xmrig.log" > /dev/null 2>&1 || true
           grep -E 'DONATE +0%' "$RUNNER_TEMP/xmrig.log" || { cat "$RUNNER_TEMP/xmrig.log"; exit 1; }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: xmrig-linux-${{ matrix.arch }}
           path: |
