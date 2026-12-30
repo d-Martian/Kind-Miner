@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"math"
 	"time"
 
@@ -30,7 +31,7 @@ const (
 // payoutLines renders the submenu's rows, newest first.
 func payoutLines(list []stats.Payout, now time.Time) []string {
 	if len(list) == 0 {
-		return []string{payoutsNoneYet}
+		return []string{lang.L(payoutsNoneYet)}
 	}
 	if len(list) > payoutsShown {
 		list = list[:payoutsShown]
@@ -40,7 +41,7 @@ func payoutLines(list []stats.Payout, now time.Time) []string {
 		age := now.Sub(p.SeenAt)
 		line := formatAtomic(p.Atomic) + " XMR · " + formatAge(age)
 		if left := coinbaseLock - age; left > 0 {
-			line += " · spendable in ≈ " + formatETA(left)
+			line += " · " + fmt.Sprintf(lang.L("spendable in ≈ %s"), formatETA(left))
 		}
 		lines = append(lines, line)
 	}
@@ -70,20 +71,20 @@ func formatAtomic(atomic uint64) string {
 func formatAge(d time.Duration) string {
 	switch {
 	case d < time.Minute:
-		return "just now"
+		return lang.L("just now")
 	case d < time.Hour:
-		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+		return fmt.Sprintf(lang.L("%dm ago"), int(d.Minutes()))
 	case d < 48*time.Hour:
-		return fmt.Sprintf("%dh ago", int(d.Hours()))
+		return fmt.Sprintf(lang.L("%dh ago"), int(d.Hours()))
 	default:
-		return fmt.Sprintf("%dd ago", int(d.Hours()/24))
+		return fmt.Sprintf(lang.L("%dd ago"), int(d.Hours()/24))
 	}
 }
 
 // payoutsMenu is the submenu: the "seen while running" caveat, then the rows.
 // Every item is disabled — they are facts, not actions.
 func payoutsMenu(lines []string) *fyne.Menu {
-	items := []*fyne.MenuItem{disabledItem(payoutsSeenHeader), fyne.NewMenuItemSeparator()}
+	items := []*fyne.MenuItem{disabledItem(lang.L(payoutsSeenHeader)), fyne.NewMenuItemSeparator()}
 	for _, l := range lines {
 		items = append(items, disabledItem(l))
 	}

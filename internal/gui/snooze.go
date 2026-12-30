@@ -1,6 +1,10 @@
 package gui
 
-import "time"
+import (
+	"fmt"
+	"fyne.io/fyne/v2/lang"
+	"time"
+)
 
 // The tray's pause is a snooze, because most pauses have an end the user
 // already knows — a call, a game, the rest of the evening — and a pause that
@@ -32,7 +36,7 @@ func nextMorning(now time.Time) time.Time {
 // would use: a time today, "tomorrow", or a weekday.
 func pausedStatus(until, now time.Time) string {
 	if until.IsZero() {
-		return statusPaused
+		return lang.L(statusPaused)
 	}
 	until = until.In(now.Location())
 	y1, m1, d1 := now.Date()
@@ -41,10 +45,10 @@ func pausedStatus(until, now time.Time) string {
 	day := time.Date(y2, m2, d2, 0, 0, 0, 0, now.Location())
 	switch days := int(day.Sub(today).Hours() / 24); {
 	case days <= 0:
-		return "Paused until " + until.Format("15:04")
+		return fmt.Sprintf(lang.L("Paused until %s"), until.Format("15:04"))
 	case days == 1:
-		return "Paused until tomorrow " + until.Format("15:04")
+		return fmt.Sprintf(lang.L("Paused until tomorrow %s"), until.Format("15:04"))
 	default:
-		return "Paused until " + until.Format("Mon 15:04")
+		return fmt.Sprintf(lang.L("Paused until %s"), until.Format("Mon 15:04"))
 	}
 }

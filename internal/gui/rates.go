@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"math"
 	"strings"
 	"time"
@@ -62,7 +63,7 @@ func formatRates(r rates) string {
 		}
 		return fmt.Sprintf("%.2f", v/scale)
 	}
-	return fmt.Sprintf("%s %s now · %s 30 min · %s 24 h",
+	return fmt.Sprintf(lang.L("%s %s now · %s 30 min · %s 24 h"),
 		num(r.now, r.nowOK), unit, num(r.m30, r.m30OK), num(r.d24, r.d24OK))
 }
 
@@ -86,7 +87,7 @@ func formatMonthly(r rates, st engine.P2PoolStats) string {
 		}
 		parts[i] = fmt.Sprintf("%.*f", decimals, v)
 	}
-	return "≈ " + strings.Join(parts, " · ") + " XMR/month"
+	return fmt.Sprintf(lang.L("≈ %s XMR/month"), strings.Join(parts, " · "))
 }
 
 // monthlyDecimals picks one precision for the line: enough that the largest
@@ -125,7 +126,7 @@ func nextShareLabel(r rates, st engine.P2PoolStats) string {
 	if !ok {
 		return ""
 	}
-	return "next in ≈ " + formatETA(d)
+	return fmt.Sprintf(lang.L("next in ≈ %s"), formatETA(d))
 }
 
 // rateOrDash is one rate for a detail row, or "—" when the ledger cannot vouch

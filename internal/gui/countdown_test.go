@@ -99,7 +99,7 @@ func TestTrayStatusLine(t *testing.T) {
 			override:  scheduler.OverrideNone,
 			state:     scheduler.StatePaused,
 			reason:    "waiting for the CPU to cool (88°C)",
-			want:      statusStandbyPrefix + "waiting for the CPU to cool (88°C)",
+			want:      "Standing by — waiting for the CPU to cool (88°C)",
 		},
 		{
 			// The same stop while mine-now is on: the heat still wins, and
@@ -109,7 +109,7 @@ func TestTrayStatusLine(t *testing.T) {
 			override:  scheduler.OverrideMine,
 			state:     scheduler.StatePaused,
 			reason:    "running on battery",
-			want:      statusStandbyPrefix + "running on battery",
+			want:      "Standing by — running on battery",
 		},
 	}
 

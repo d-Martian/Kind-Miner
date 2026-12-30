@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"fyne.io/fyne/v2/lang"
 	"image/color"
 
 	"fyne.io/fyne/v2"
@@ -37,7 +38,7 @@ func newStatTile(label string) *statTile {
 		unit:  canvas.NewText("", colorMuted),
 		label: canvas.NewText(label, colorMuted),
 	}
-	t.value.TextSize = textSize(22)
+	t.value.TextSize = textSize(tileValueSize)
 	t.value.TextStyle = fyne.TextStyle{Bold: true, Monospace: true}
 	t.unit.TextSize = textSize(11)
 	t.label.TextSize = textSize(11)
@@ -45,12 +46,40 @@ func newStatTile(label string) *statTile {
 	// Baseline-align the unit with the value by pinning it to the bottom of the
 	// row; an HBox would centre it against the much taller number.
 	head := container.NewHBox(t.value, container.NewVBox(layoutSpacer(), t.unit))
-	t.object = card(container.NewVBox(head, t.label))
+	// The strut keeps the row its full height when SetWords draws smaller, or
+	// this tile's caption would sit higher than its neighbours'.
+	strut := canvas.NewRectangle(color.Transparent)
+	strut.SetMinSize(fyne.NewSize(0, t.value.MinSize().Height))
+	t.object = card(container.NewVBox(container.NewStack(strut, head), t.label))
 	return t
 }
 
+// tileValueSize is the size a tile's value is drawn at.
+const tileValueSize = 22
+
+// tileWordsWidth is the room a tile has for words. The four tiles are equally
+// wide, so one word too long widens the window by four times the difference,
+// and Fyne never shrinks it back.
+const tileWordsWidth = 140
+
+// SetWords shows words where the other tiles show a number, smaller if they
+// would not fit. "Connected" fits; "No network" does not, by a few pixels, and
+// "Synchronisation" and "Hub unreachable" are far from it. Drawing them smaller
+// beats looking for a shorter word in every language.
+func (t *statTile) SetWords(words string) {
+	size := textSize(tileValueSize)
+	if w := fyne.MeasureText(words, size, t.value.TextStyle).Width; w > tileWordsWidth {
+		size *= tileWordsWidth / w
+	}
+	if t.value.TextSize != size {
+		t.value.TextSize = size
+		t.value.Refresh()
+	}
+	t.Set(words, "")
+}
+
 // Set updates the number and its unit. Passing an empty unit leaves the value
-// standing alone, which is what the connection tile does.
+// standing alone.
 func (t *statTile) Set(value, unit string) {
 	if t.value.Text != value {
 		t.value.Text = value
@@ -91,7 +120,7 @@ type statusPill struct {
 func newStatusPill() *statusPill {
 	p := &statusPill{
 		dot:  canvas.NewCircle(colorMuted),
-		text: canvas.NewText("Starting…", colorForeground),
+		text: canvas.NewText(lang.L("Starting…"), colorForeground),
 	}
 	p.dot.Resize(fyne.NewSize(8, 8))
 	p.text.TextSize = textSize(13)

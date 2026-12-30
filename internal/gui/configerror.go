@@ -5,6 +5,7 @@ import (
 	fyneapp "fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/d-Martian/Kind-Miner/internal/config"
@@ -18,19 +19,19 @@ func RunConfigError(err error) {
 	a.Settings().SetTheme(kindTheme{})
 	currentApp = a
 
-	w := a.NewWindow("kind-miner — configuration problem")
+	w := a.NewWindow(lang.L("kind-miner — configuration problem"))
 	w.Resize(fyne.NewSize(480, 240))
 	w.CenterOnScreen()
 
-	title := canvas.NewText("Configuration problem", colorError)
+	title := canvas.NewText(lang.L("Configuration problem"), colorError)
 	title.TextSize = textSize(20)
 	title.TextStyle = fyne.TextStyle{Bold: true}
 
 	msg := widget.NewLabel(err.Error())
 	msg.Wrapping = fyne.TextWrapWord
 
-	openCfg := widget.NewButton("Open config", func() { openInEditor(config.Path()) })
-	quit := widget.NewButton("Quit", func() { a.Quit() })
+	openCfg := widget.NewButton(lang.L("Open config"), func() { openInEditor(config.Path()) })
+	quit := widget.NewButton(lang.L("Quit"), func() { a.Quit() })
 	buttons := container.NewHBox(openCfg, widget.NewLabel(""), quit)
 
 	w.SetContent(container.NewBorder(nil, buttons, nil, nil,

@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"fyne.io/fyne/v2/lang"
 	"strings"
 	"time"
 
@@ -32,17 +33,17 @@ type fyneTray struct {
 
 func newFyneTray(u *uiApp, desk desktop.App) *fyneTray {
 	t := &fyneTray{u: u, desk: desk}
-	t.status = disabledItem(statusIdle)
+	t.status = disabledItem(lang.L(statusIdle))
 	t.hashrate = disabledItem(formatRates(rates{}))
 	t.income = disabledItem("≈ " + emDash + " XMR/month")
-	t.uptime = disabledItem(uptimePrefix + emDash)
-	t.shares = disabledItem(sharesPrefix + emDash)
-	t.reward = disabledItem(rewardEstimating)
-	t.payouts = fyne.NewMenuItem(payoutsMenuLabel, nil)
+	t.uptime = disabledItem(lang.L(uptimePrefix) + emDash)
+	t.shares = disabledItem(lang.L(sharesPrefix) + emDash)
+	t.reward = disabledItem(lang.L(rewardEstimating))
+	t.payouts = fyne.NewMenuItem(lang.L(payoutsMenuLabel), nil)
 	t.payouts.ChildMenu = payoutsMenu(payoutLines(nil, time.Now()))
-	t.pause = fyne.NewMenuItem(labelPauseMenu, nil)
+	t.pause = fyne.NewMenuItem(lang.L(labelPauseMenu), nil)
 	t.pause.ChildMenu = t.snoozeMenu()
-	t.mineNow = fyne.NewMenuItem(labelMineNow, u.onMineNowToggle)
+	t.mineNow = fyne.NewMenuItem(lang.L(labelMineNow), u.onMineNowToggle)
 
 	current := u.sup.Config().Kindness
 	var kinds []*fyne.MenuItem
@@ -53,7 +54,7 @@ func newFyneTray(u *uiApp, desk desktop.App) *fyneTray {
 		kinds = append(kinds, item)
 	}
 	t.kindItems = kinds
-	kind := fyne.NewMenuItem("Kindness", nil)
+	kind := fyne.NewMenuItem(lang.L("Kindness"), nil)
 	kind.ChildMenu = fyne.NewMenu("", kinds...)
 
 	t.menu = fyne.NewMenu("kind-miner",
@@ -61,8 +62,8 @@ func newFyneTray(u *uiApp, desk desktop.App) *fyneTray {
 		fyne.NewMenuItemSeparator(),
 		kind, t.mineNow, t.pause,
 		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem("Open kind-miner", u.showWindow),
-		fyne.NewMenuItem("Settings", u.onSettings),
+		fyne.NewMenuItem(lang.L("Open kind-miner"), u.showWindow),
+		fyne.NewMenuItem(lang.L("Settings"), u.onSettings),
 	)
 	desk.SetSystemTrayMenu(t.menu) // Fyne appends a Quit item automatically
 	desk.SetSystemTrayIcon(resMining)
@@ -88,7 +89,7 @@ func (t *fyneTray) render(v trayView) {
 	}
 	toggle := v.pauseLabel
 	if v.paused {
-		toggle = labelResume
+		toggle = lang.L(labelResume)
 	}
 	key := trayMenuKey{
 		controls: v.status + "\x00" + toggle + "\x00" + v.mineNowLabel + "\x00" + string(v.kindness),
@@ -104,8 +105,8 @@ func (t *fyneTray) render(v trayView) {
 	setItem(t.status, v.status)
 	setItem(t.hashrate, v.hashrate)
 	setItem(t.income, v.income)
-	setItem(t.uptime, uptimePrefix+v.uptime)
-	setItem(t.shares, sharesPrefix+v.shares)
+	setItem(t.uptime, lang.L(uptimePrefix)+v.uptime)
+	setItem(t.shares, lang.L(sharesPrefix)+v.shares)
 	setItem(t.reward, v.reward)
 	t.payouts.ChildMenu = payoutsMenu(v.payouts)
 	t.setToggle(v)
@@ -122,7 +123,7 @@ func (t *fyneTray) render(v trayView) {
 // single "Resume mining" while the user has paused.
 func (t *fyneTray) setToggle(v trayView) {
 	if v.paused {
-		t.pause.Label = labelResume
+		t.pause.Label = lang.L(labelResume)
 		t.pause.ChildMenu = nil
 		t.pause.Action = t.u.onToggle
 		return

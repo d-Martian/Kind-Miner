@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"time"
 
 	"github.com/d-Martian/Kind-Miner/internal/engine"
@@ -9,7 +10,7 @@ import (
 
 const (
 	rewardEstimating = "Next reward: estimating…"
-	rewardPrefix     = "Next reward: "
+	rewardIn         = "Next reward: ~%s"
 )
 
 // rewardLabel renders the tray's reward line.
@@ -20,13 +21,13 @@ const (
 // minute, which keeps the tray menu from being rebuilt (and closed) often.
 func rewardLabel(stats engine.P2PoolStats, ok bool) string {
 	if !ok {
-		return rewardEstimating
+		return lang.L(rewardEstimating)
 	}
 	eta, ok := stats.RewardETA()
 	if !ok {
-		return rewardEstimating
+		return lang.L(rewardEstimating)
 	}
-	return rewardPrefix + "~" + formatETA(eta)
+	return fmt.Sprintf(lang.L(rewardIn), formatETA(eta))
 }
 
 // rewardValue renders just the estimate, for places that already carry a
@@ -34,11 +35,11 @@ func rewardLabel(stats engine.P2PoolStats, ok bool) string {
 // mistake.
 func rewardValue(stats engine.P2PoolStats, ok bool) string {
 	if !ok {
-		return "estimating…"
+		return lang.L("estimating…")
 	}
 	eta, ok := stats.RewardETA()
 	if !ok {
-		return "estimating…"
+		return lang.L("estimating…")
 	}
 	return "~" + formatETA(eta)
 }
@@ -48,11 +49,11 @@ func rewardValue(stats engine.P2PoolStats, ok bool) string {
 func rewardDetail(stats engine.P2PoolStats) string {
 	eta, ok := stats.RewardETA()
 	if !ok {
-		return rewardEstimating
+		return lang.L(rewardEstimating)
 	}
-	line := rewardPrefix + "~" + formatETA(eta)
+	line := fmt.Sprintf(lang.L(rewardIn), formatETA(eta))
 	if stats.RewardSharePercent > 0 {
-		line += fmt.Sprintf("  ·  your share of the next block: %.2f%%", stats.RewardSharePercent)
+		line += "  ·  " + fmt.Sprintf(lang.L("your share of the next block: %.2f%%"), stats.RewardSharePercent)
 	}
 	return line
 }
@@ -62,7 +63,7 @@ func rewardDetail(stats engine.P2PoolStats) string {
 func formatETA(d time.Duration) string {
 	switch {
 	case d < time.Minute:
-		return "under a minute"
+		return lang.L("under a minute")
 	case d < 90*time.Minute:
 		return fmt.Sprintf("%dm", int(d.Round(time.Minute).Minutes()))
 	case d < 48*time.Hour:

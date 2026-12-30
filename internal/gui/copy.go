@@ -116,13 +116,13 @@ const hubModeNote = "In hub mode this computer runs only the miner and sends its
 // one that decides whether the chain suits the machine, so it is said in
 // words rather than left as "the payout window", which nobody new can read.
 const (
-	chainMeasuring  = "Still measuring how often this computer finds a share."
-	chainShareEvery = "This computer finds a P2Pool share about every %s, and each share counts toward payouts for %s"
-	chainAlways     = ", so it practically always has one counting when P2Pool finds a block."
-	chainSometimes  = ", so it has one counting %s of the time P2Pool finds a block."
-	chainSuits      = " %s suits this computer."
-	chainMove       = " The %s sidechain has easier shares: this computer would find them more often, and have one counting more of the time."
-	chainSmallest   = " nano already has the easiest shares of the three sidechains."
+	chainMeasuring = "Still measuring how often this computer finds a share."
+	// Whole sentences, so a translation can order its own words.
+	chainAlways    = "This computer finds a P2Pool share about every %s, and each share counts toward payouts for %s, so it practically always has one counting when P2Pool finds a block."
+	chainSometimes = "This computer finds a P2Pool share about every %s, and each share counts toward payouts for %s, so it has one counting %s of the time P2Pool finds a block."
+	chainSuits     = "%s suits this computer."
+	chainMove      = "The %s sidechain has easier shares: this computer would find them more often, and have one counting more of the time."
+	chainSmallest  = "nano already has the easiest shares of the three sidechains."
 )
 
 // Find a hub: the search, and setting a new hub up.
@@ -151,9 +151,8 @@ const (
 	findHubFailed    = "Could not set %s up: %s"
 )
 
-// Connection card labels for a machine running its own p2pool. Two short words
-// at most: the four tiles are equally wide, so a long one here widens the
-// window by four times the difference. The header says it in full.
+// Connection card labels for a machine running its own p2pool. Kept short,
+// because the tile draws longer words smaller. The header says it in full.
 const (
 	linkConnected     = "Connected"
 	linkSyncing       = "Syncing"

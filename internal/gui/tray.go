@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -53,13 +54,13 @@ func (u *uiApp) computeTrayView(now time.Time) (trayView, bool) {
 	v := trayView{
 		icon:         trayIcon(state, held),
 		status:       trayStatusLine(s.IdleCountdown, override, state, reason),
-		income:       "≈ " + emDash + " XMR/month",
+		income:       fmt.Sprintf(lang.L("≈ %s XMR/month"), emDash),
 		uptime:       emDash,
 		shares:       emDash,
-		reward:       rewardEstimating,
+		reward:       lang.L(rewardEstimating),
 		paused:       override == scheduler.OverridePause,
-		pauseLabel:   labelPauseMenu,
-		mineNowLabel: labelMineNow,
+		pauseLabel:   lang.L(labelPauseMenu),
+		mineNowLabel: lang.L(labelMineNow),
 		kindness:     s.Preset().Level,
 	}
 	if until, paused := s.PausedUntil(); paused {
@@ -72,9 +73,9 @@ func (u *uiApp) computeTrayView(now time.Time) (trayView, bool) {
 	}
 	// On a machine paired with a hub these are the household's figures.
 	if st, ok := u.sup.PoolStats(); ok {
-		v.shares = fmt.Sprintf("%d found", st.SharesFound)
+		v.shares = fmt.Sprintf(lang.L("%d found"), st.SharesFound)
 		if occupancy, ok := st.WindowOccupancy(); ok {
-			v.shares += fmt.Sprintf(" · %s of the payout window", formatPercent(occupancy))
+			v.shares += " · " + fmt.Sprintf(lang.L("%s of the payout window"), formatPercent(occupancy))
 		}
 		if next := nextShareLabel(r, st); next != "" {
 			v.shares += " · " + next
@@ -84,10 +85,10 @@ func (u *uiApp) computeTrayView(now time.Time) (trayView, bool) {
 	}
 	v.payouts = payoutLines(u.sup.Payouts().Recent(payoutsShown), now)
 	if !v.paused && state == scheduler.StatePaused {
-		v.pauseLabel = labelKeepPaused
+		v.pauseLabel = lang.L(labelKeepPaused)
 	}
 	if override == scheduler.OverrideMine {
-		v.mineNowLabel = labelMineAuto
+		v.mineNowLabel = lang.L(labelMineAuto)
 	}
 	return v, true
 }
@@ -100,7 +101,7 @@ const (
 
 // kindnessItemLabel is a preset's line in the Kindness submenu.
 func kindnessItemLabel(p kindness.Preset) string {
-	return fmt.Sprintf("%s — up to %d%% CPU", p.Label, p.CeilingPercent())
+	return fmt.Sprintf(lang.L("%s — up to %d%% CPU"), p.Label, p.CeilingPercent())
 }
 
 // snoozes are the Pause submenu's choices, shared by both renderers.
@@ -112,9 +113,9 @@ func (u *uiApp) snoozes() []struct {
 		label string
 		until func() time.Time
 	}{
-		{snoozeHour, func() time.Time { return time.Now().Add(time.Hour) }},
-		{snoozeTomorrow, func() time.Time { return nextMorning(time.Now()) }},
-		{snoozeResume, func() time.Time { return time.Time{} }},
+		{lang.L(snoozeHour), func() time.Time { return time.Now().Add(time.Hour) }},
+		{lang.L(snoozeTomorrow), func() time.Time { return nextMorning(time.Now()) }},
+		{lang.L(snoozeResume), func() time.Time { return time.Time{} }},
 	}
 }
 

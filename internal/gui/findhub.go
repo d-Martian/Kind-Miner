@@ -3,6 +3,7 @@ package gui
 import (
 	"context"
 	"fmt"
+	"fyne.io/fyne/v2/lang"
 	"net"
 	"strconv"
 	"strings"
@@ -25,11 +26,11 @@ import (
 
 // findHub opens the search.
 func (f *settingsForm) findHub(parent fyne.Window) {
-	status := widget.NewLabel(findHubSearching)
+	status := widget.NewLabel(lang.L(findHubSearching))
 	status.Wrapping = fyne.TextWrapWord
 	list := container.NewVBox()
 	manual := widget.NewEntry()
-	manual.SetPlaceHolder(findHubManual)
+	manual.SetPlaceHolder(lang.L(findHubManual))
 
 	var d dialog.Dialog
 	show := func(found []hub.Found) {
@@ -39,7 +40,7 @@ func (f *settingsForm) findHub(parent fyne.Window) {
 		}
 		list.Refresh()
 	}
-	look := widget.NewButton(findHubLook, nil)
+	look := widget.NewButton(lang.L(findHubLook), nil)
 	look.OnTapped = func() {
 		addr := hubAPIAddr(manual.Text)
 		if addr == "" {
@@ -52,18 +53,18 @@ func (f *settingsForm) findHub(parent fyne.Window) {
 			defer cancel()
 			hello, fp, err := hub.Probe(ctx, addr, [32]byte{})
 			if err != nil {
-				status.SetText(fmt.Sprintf("Nothing answered as a hub at %s: %v", addr, err))
+				status.SetText(fmt.Sprintf(lang.L("Nothing answered as a hub at %s: %v"), addr, err))
 				return
 			}
 			host, port, _ := net.SplitHostPort(addr)
 			n, _ := strconv.Atoi(port)
-			status.SetText(findHubSome)
+			status.SetText(lang.L(findHubSome))
 			show([]hub.Found{{Hello: hello, Host: host, APIPort: n, Fingerprint: fp}})
 		}()
 	}
 
 	content := container.NewVBox(status, list, container.NewBorder(nil, nil, nil, look, manual))
-	d = dialog.NewCustom(findHubTitle, "Close", content, parent)
+	d = dialog.NewCustom(lang.L(findHubTitle), lang.L("Close"), content, parent)
 	d.Resize(fyne.NewSize(560, 320))
 	d.Show()
 
@@ -71,11 +72,11 @@ func (f *settingsForm) findHub(parent fyne.Window) {
 		found, err := hub.Discover(context.Background())
 		switch {
 		case err != nil:
-			status.SetText(fmt.Sprintf("Could not search this network (%v). Give the hub's address instead:", err))
+			status.SetText(fmt.Sprintf(lang.L("Could not search this network (%v). Give the hub's address instead:"), err))
 		case len(found) == 0:
-			status.SetText(findHubNone)
+			status.SetText(lang.L(findHubNone))
 		default:
-			status.SetText(findHubSome)
+			status.SetText(lang.L(findHubSome))
 		}
 		show(found)
 	}()
@@ -89,7 +90,7 @@ func (f *settingsForm) hubRow(h hub.Found, parent fyne.Window, status *widget.La
 	if h.SetUp {
 		return label
 	}
-	btn := widget.NewButton(findHubSetUp, func() { f.confirmSetUp(h, parent, status, done) })
+	btn := widget.NewButton(lang.L(findHubSetUp), func() { f.confirmSetUp(h, parent, status, done) })
 	return container.NewBorder(nil, nil, nil, btn, label)
 }
 
@@ -97,13 +98,13 @@ func (f *settingsForm) hubRow(h hub.Found, parent fyne.Window, status *widget.La
 func hubRowText(h hub.Found) string {
 	what := h.Name
 	if h.Nodo {
-		what += " (Nodo)"
+		what += " (Nodo)" // a product's name, not translated
 	}
-	state := findHubNotSet
+	state := lang.L(findHubNotSet)
 	if h.SetUp {
-		state = findHubIsSetUp
+		state = lang.L(findHubIsSetUp)
 	}
-	return fmt.Sprintf("%s at %s — %s", what, h.Host, state)
+	return fmt.Sprintf(lang.L("%s at %s — %s"), what, h.Host, state)
 }
 
 // hubAPIAddr is the API address for what the user typed: a host alone gets
@@ -131,30 +132,30 @@ func shortFingerprint(fp [32]byte) string {
 func (f *settingsForm) confirmSetUp(h hub.Found, parent fyne.Window, status *widget.Label, done func()) {
 	address := strings.TrimSpace(f.wallet.Text)
 	if ValidateAddress(address) != "" {
-		dialog.ShowInformation(findHubTitle, findHubNeedsAddress, parent)
+		dialog.ShowInformation(lang.L(findHubTitle), lang.L(findHubNeedsAddress), parent)
 		return
 	}
-	msg := fmt.Sprintf(findHubConfirm, h.Name, shortenMiddle(address, 24), shortFingerprint(h.Fingerprint))
-	c := dialog.NewConfirm(findHubTitle, msg, func(ok bool) {
+	msg := fmt.Sprintf(lang.L(findHubConfirm), h.Name, shortenMiddle(address, 24), shortFingerprint(h.Fingerprint))
+	c := dialog.NewConfirm(lang.L(findHubTitle), msg, func(ok bool) {
 		if !ok {
 			return
 		}
-		status.SetText(fmt.Sprintf(findHubSettingUp, h.Name))
+		status.SetText(fmt.Sprintf(lang.L(findHubSettingUp), h.Name))
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
 			p, owner, err := hub.SetUp(ctx, h.APIAddr(), h.Fingerprint, address)
 			if err != nil {
-				status.SetText(fmt.Sprintf(findHubFailed, h.Name, err))
+				status.SetText(fmt.Sprintf(lang.L(findHubFailed), h.Name, err))
 				return
 			}
 			f.pairedBySetUp(p.Code(), owner)
-			f.hubNote.SetText(fmt.Sprintf(findHubDone, h.Name))
+			f.hubNote.SetText(fmt.Sprintf(lang.L(findHubDone), h.Name))
 			done()
 		}()
 	}, parent)
-	c.SetConfirmText("Set it up")
-	c.SetDismissText("Cancel")
+	c.SetConfirmText(lang.L("Set it up"))
+	c.SetDismissText(lang.L("Cancel"))
 	c.Show()
 }
 

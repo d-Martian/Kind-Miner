@@ -137,8 +137,18 @@ bumping Fyne:
 - `setScreen` re-asserts window size on every screen swap, because Fyne shrinks
   the window to content minimum on `SetContent` and never grows it back.
 
-User-facing prose lives in `copy.go`; display formatting in `format.go`. The
-house rule in `format.go`: never show more precision than the number deserves,
+User-facing prose lives in `copy.go`; display formatting in `format.go`.
+Every string the GUI shows goes through Fyne's `lang.L`, keyed by its English
+text, with one file per language in `internal/gui/translations/` (`i18n.go`).
+Write whole sentences with `%s` placeholders rather than joining fragments, so
+a translation can order its own words. After changing any shown text,
+regenerate `en.json` (`KM_UPDATE_TRANSLATIONS=1 go test ./internal/gui -run
+TestTranslationKeys`) and add the key to every other language;
+`TestTranslationsMatchEnglish` fails until each has it with the same verbs in
+the same order, and `TestScreensFitInEveryLanguage` fails if a translation
+widens a screen past its window. Reasons from the scheduler and the island
+and connection checks are made below the GUI in English and translated by `reasonText`, which
+recognises them by their exported constants. The house rule in `format.go`: never show more precision than the number deserves,
 and show `—` rather than a zero for "unknown" (a modelled figure next to a
 measured one is indistinguishable from a real measurement).
 

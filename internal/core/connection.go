@@ -27,26 +27,38 @@ const (
 	P2PoolStopped
 )
 
+// The connection check's reasons, named because the GUI translates the reasons
+// it recognises. The Hub ones are for a machine paired with a hub, whose own
+// network is fine.
+const (
+	ReasonNodeSilent       = "the Monero node is not answering"
+	ReasonNetworkDown      = "no network connection"
+	ReasonP2PoolStopped    = "p2pool has stopped responding"
+	ReasonHubNodeSilent    = "the hub's node is not answering"
+	ReasonHubNetworkDown   = "the hub has no network connection"
+	ReasonHubP2PoolStopped = "the hub's p2pool has stopped"
+)
+
 // reason is the fault as the user reads it, in the header, the tray and
-// kind-minerd status. onHub words it for a machine paired with a hub, whose
-// own network is fine. Short, because the header has one line for it.
+// kind-minerd status. onHub words it for a machine paired with a hub. Short,
+// because the header has one line for it.
 func (f ConnectionFault) reason(onHub bool) string {
 	switch f {
 	case NodeSilent:
 		if onHub {
-			return "the hub's node is not answering"
+			return ReasonHubNodeSilent
 		}
-		return "the Monero node is not answering"
+		return ReasonNodeSilent
 	case NetworkDown:
 		if onHub {
-			return "the hub has no network connection"
+			return ReasonHubNetworkDown
 		}
-		return "no network connection"
+		return ReasonNetworkDown
 	case P2PoolStopped:
 		if onHub {
-			return "the hub's p2pool has stopped"
+			return ReasonHubP2PoolStopped
 		}
-		return "p2pool has stopped responding"
+		return ReasonP2PoolStopped
 	}
 	return ""
 }

@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"fyne.io/fyne/v2/lang"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -58,18 +59,18 @@ func newSystrayTray(u *uiApp) *systrayTray {
 		}()
 	}
 
-	t.status = info(statusIdle)
+	t.status = info(lang.L(statusIdle))
 	t.hashrate = info(formatRates(rates{}))
 	t.income = info("≈ " + emDash + " XMR/month")
-	t.uptime = info(uptimePrefix + emDash)
-	t.shares = info(sharesPrefix + emDash)
-	t.reward = info(rewardEstimating)
+	t.uptime = info(lang.L(uptimePrefix) + emDash)
+	t.shares = info(lang.L(sharesPrefix) + emDash)
+	t.reward = info(lang.L(rewardEstimating))
 
-	payouts := systray.AddMenuItem(payoutsMenuLabel, "")
-	header := payouts.AddSubMenuItem(payoutsSeenHeader, "")
+	payouts := systray.AddMenuItem(lang.L(payoutsMenuLabel), "")
+	header := payouts.AddSubMenuItem(lang.L(payoutsSeenHeader), "")
 	header.Disable()
 	for i := 0; i < payoutsShown; i++ {
-		row := payouts.AddSubMenuItem(payoutsNoneYet, "")
+		row := payouts.AddSubMenuItem(lang.L(payoutsNoneYet), "")
 		row.Disable()
 		if i > 0 {
 			row.Hide()
@@ -78,7 +79,7 @@ func newSystrayTray(u *uiApp) *systrayTray {
 	}
 
 	systray.AddSeparator()
-	kind := systray.AddMenuItem("Kindness", "")
+	kind := systray.AddMenuItem(lang.L("Kindness"), "")
 	current := u.sup.Config().Kindness
 	for _, preset := range kindness.All() {
 		level := preset.Level
@@ -86,24 +87,24 @@ func newSystrayTray(u *uiApp) *systrayTray {
 		onClick(item, func() { u.setKindness(level) })
 		t.kinds = append(t.kinds, item)
 	}
-	t.mineNow = systray.AddMenuItem(labelMineNow, "")
+	t.mineNow = systray.AddMenuItem(lang.L(labelMineNow), "")
 	onClick(t.mineNow, u.onMineNowToggle)
 	// Pause and Resume are two items, one hidden: an item cannot switch
 	// between being a submenu and being an action.
-	t.pause = systray.AddMenuItem(labelPauseMenu, "")
+	t.pause = systray.AddMenuItem(lang.L(labelPauseMenu), "")
 	for _, s := range u.snoozes() {
 		until := s.until
 		onClick(t.pause.AddSubMenuItem(s.label, ""), func() { u.snoozeUntil(until) })
 	}
-	t.resume = systray.AddMenuItem(labelResume, "")
+	t.resume = systray.AddMenuItem(lang.L(labelResume), "")
 	t.resume.Hide()
 	onClick(t.resume, u.onToggle)
 
 	systray.AddSeparator()
-	onClick(systray.AddMenuItem("Open kind-miner", ""), u.showWindow)
-	onClick(systray.AddMenuItem("Settings", ""), u.onSettings)
+	onClick(systray.AddMenuItem(lang.L("Open kind-miner"), ""), u.showWindow)
+	onClick(systray.AddMenuItem(lang.L("Settings"), ""), u.onSettings)
 	systray.AddSeparator()
-	onClick(systray.AddMenuItem("Quit", ""), func() { u.app.Quit() })
+	onClick(systray.AddMenuItem(lang.L("Quit"), ""), func() { u.app.Quit() })
 
 	systray.SetTitle("kind-miner")
 	systray.SetTooltip("kind-miner")
@@ -153,8 +154,8 @@ func (t *systrayTray) render(v trayView) {
 		t.statsAt = now
 		set(t.hashrate, t.last.hashrate, v.hashrate, t.rendered)
 		set(t.income, t.last.income, v.income, t.rendered)
-		set(t.uptime, uptimePrefix+t.last.uptime, uptimePrefix+v.uptime, t.rendered)
-		set(t.shares, sharesPrefix+t.last.shares, sharesPrefix+v.shares, t.rendered)
+		set(t.uptime, lang.L(uptimePrefix)+t.last.uptime, lang.L(uptimePrefix)+v.uptime, t.rendered)
+		set(t.shares, lang.L(sharesPrefix)+t.last.shares, lang.L(sharesPrefix)+v.shares, t.rendered)
 		set(t.reward, t.last.reward, v.reward, t.rendered)
 		t.renderPayouts(v.payouts)
 		t.last.hashrate, t.last.income, t.last.uptime = v.hashrate, v.income, v.uptime
