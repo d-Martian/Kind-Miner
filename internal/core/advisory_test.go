@@ -17,6 +17,8 @@ func TestHoldsFromTwoSources(t *testing.T) {
 		{"the update first, since the user can act on it",
 			map[string]string{"island": "no peers", "advisory": "Update needed: p2pool 4.17 is below the safe minimum, 4.18"},
 			"Update needed: p2pool 4.17 is below the safe minimum, 4.18; no peers"},
+		{"a lost network is one fault, not also an island",
+			map[string]string{"island": "p2pool has no peers", "connection": "no network connection"}, "no network connection"},
 	}
 	for _, c := range cases {
 		if got := combineHolds(c.holds); got != c.want {

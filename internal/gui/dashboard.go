@@ -511,13 +511,14 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 		d.linkDetail.Set(lang.L("Node"), core.StratumAddr())
 		return
 	}
-	if p2pool.Ready() {
-		d.link.Set(lang.L("Connected"), "")
-		d.link.SetColor(colorOK)
-	} else {
-		d.link.Set(lang.L("Syncing"), "")
-		d.link.SetColor(colorAccent)
-	}
+	st, ok := p2pool.Stats()
+	// Up is not synced: until it is, the header has the miner standing by for
+	// P2Pool, and a green tile beside that would contradict it.
+	synced, known := p2pool.Synced()
+	ready := p2pool.Ready() && (synced || !known)
+	text, tint := connectionTile(ready, d.u.sup.Connection(), st)
+	d.link.Set(text, "")
+	d.link.SetColor(tint)
 
 	addr, viaTor := d.u.sup.Node()
 	if addr != "" {
@@ -528,7 +529,6 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 	}
 	d.linkDetail.Set(lang.L("P2Pool chain"), cfg.P2PoolChain)
 
-	st, ok := p2pool.Stats()
 	if !ok {
 		return
 	}
@@ -538,6 +538,34 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 		d.linkDetail.Set(lang.L("Time in the payout window"), formatPercent(occupancy))
 	}
 	d.linkDetail.Set(lang.L("Next reward"), rewardValue(st, true))
+}
+
+// connectionTile is the connection card's headline on a machine running its
+// own p2pool. "Connected" has to mean the whole way out, to the Monero node and
+// the pool's peers. It used to mean only that p2pool had come up, and stayed
+// green through hours of mining to nothing after the node went away.
+func connectionTile(ready bool, fault core.ConnectionFault, st engine.P2PoolStats) (string, color.Color) {
+	switch {
+	case fault != core.ConnectionOK:
+		return faultLabel(fault), colorWarn
+	case !ready:
+		return lang.L(linkSyncing), colorAccent
+	case st.PeersKnown && st.Peers == 0:
+		return lang.L(linkNoPeers), colorWarn
+	}
+	return lang.L(linkConnected), colorOK
+}
+
+// faultLabel is a connection fault in the few words a tile has room for; the
+// header gives the reason in full.
+func faultLabel(f core.ConnectionFault) string {
+	switch f {
+	case core.NetworkDown:
+		return lang.L(linkNoNetwork)
+	case core.P2PoolStopped:
+		return lang.L(linkP2PoolStopped)
+	}
+	return lang.L(linkNodeSilent)
 }
 
 // refreshHub fills the connection card on a machine paired with a hub: the
@@ -558,6 +586,10 @@ func (d *dashboard) refreshHub() {
 	case err != nil || !ok:
 		d.link.Set(lang.L(hubUnreachable), "")
 		d.link.SetColor(colorAccent)
+	case d.u.sup.Connection() != core.ConnectionOK:
+		// The hub answers, but is cut off itself.
+		d.link.Set(faultLabel(d.u.sup.Connection()), "")
+		d.link.SetColor(colorWarn)
 	default:
 		d.link.Set(lang.L(hubConnected), "")
 		d.link.SetColor(colorOK)

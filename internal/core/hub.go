@@ -121,7 +121,7 @@ func (s *Supervisor) HubOnion() string {
 func (s *Supervisor) household() hub.Household {
 	h := hub.Household{UpdatedAt: time.Now(), Chain: s.cfg.P2PoolChain, Payouts: s.payouts.Recent(10)}
 	if s.p2pool != nil {
-		h.Stats, h.StatsOK = s.p2pool.Stats()
+		h.Stats, h.StatsOK = s.p2poolStats()
 		h.Workers = hub.ParseWorkers(h.Stats.Workers)
 	}
 	return h
@@ -161,7 +161,12 @@ const householdInterval = 30 * time.Second
 // stop closes. Payouts the hub saw are added to this machine's record, which
 // is what puts them in the tray: they are the household's, paid to the hub
 // owner's wallet, and the payout list says what it has seen, not whose.
+//
+// It also holds the miner while the hub itself is cut off from its node: the
+// hub's p2pool takes this machine's shares all the same, and they are for a
+// block that has already been found.
 func (s *Supervisor) watchHousehold(p hub.Pairing, stop <-chan struct{}) {
+	var w connectionWatch
 	t := time.NewTicker(householdInterval)
 	defer t.Stop()
 	for {
@@ -183,6 +188,14 @@ func (s *Supervisor) watchHousehold(p hub.Pairing, stop <-chan struct{}) {
 		s.mu.Unlock()
 		if err != nil {
 			log.Printf("hub: cannot read the household's statistics: %v", err)
+			// Not a reason to hold, and never to go on holding: the hub may
+			// serve stratum without its API, and without either xmrig stops by
+			// itself — but only a running xmrig can find its way back.
+			w = connectionWatch{}
+			s.setConnection(ConnectionOK, true)
+		} else {
+			// By the hub's clock, which is also what dated its statistics.
+			s.setConnection(w.observe(h.UpdatedAt, h.Stats), true)
 		}
 		for _, pay := range h.Payouts {
 			s.payouts.Record(pay.Height, pay.Atomic, pay.SeenAt)

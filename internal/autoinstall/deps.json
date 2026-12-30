@@ -2,51 +2,51 @@
   "_comment": "Source of truth for runtime-downloaded miner dependencies. Each entry pins a version and the per-platform archive SHA256, verified at download time (see autoinstall.go), matching the hash-pinned pattern already used for Tor. Platforms with no upstream prebuilt are omitted (e.g. XMRig publishes no linux-arm64 static build). Maintained by the monero-miner-dependency-updater skill (apply_dependency_update.py); keep in sync with scripts/download-{xmrig,p2pool}.sh.",
   "xmrig": {
     "repo": "xmrig/xmrig",
-    "version": "6.26.0",
+    "version": "6.27.0",
     "url_template": "https://github.com/xmrig/xmrig/releases/download/v{version}/{file}",
     "assets": {
       "darwin-amd64": {
-        "file": "xmrig-6.26.0-macos-x64.tar.gz",
-        "sha256": "1da924b358c0089e361540c4a9e6f8b09538b29efeafa2379590e0f6db358ff4"
+        "file": "xmrig-6.27.0-macos-x64.tar.gz",
+        "sha256": "fc1bc58d9dbf45132e074c4be5d6ed6ddc4e2db640fa3641778961b3c660cfe7"
       },
       "darwin-arm64": {
-        "file": "xmrig-6.26.0-macos-arm64.tar.gz",
-        "sha256": "6ae4eb4216e99a201ae9a3d2c3a7c275207c5165cfc25da1f3d735d6c4829c18"
+        "file": "xmrig-6.27.0-macos-arm64.tar.gz",
+        "sha256": "6afd4500344fbf1c69040223ebd084a2c35f72e4a9ce62a640bb8a56d07b8425"
       },
       "linux-amd64": {
-        "file": "xmrig-6.26.0-linux-static-x64.tar.gz",
-        "sha256": "fc6f8ae5f64e4f17481f7e3be29a1c56949f216a998414188003eae1db20c9e5"
+        "file": "xmrig-6.27.0-linux-static-x64.tar.gz",
+        "sha256": "1357440946eff0ee02042473c2da96b0543f88ba4e45d9abde62ec7eb428ccdb"
       },
       "windows-amd64": {
-        "file": "xmrig-6.26.0-windows-x64.zip",
-        "sha256": "bba8097cb37d9b458a1cb1137876b27cde6740d17fe4ccbc086ba07d87d9e147"
+        "file": "xmrig-6.27.0-windows-x64.zip",
+        "sha256": "9511d0a00da3e7474e81bd7fb12ad58a8c95853cbd51fdc198fd2a05b6b74f34"
       }
     }
   },
   "p2pool": {
     "repo": "SChernykh/p2pool",
-    "version": "4.18",
+    "version": "4.18.1",
     "url_template": "https://github.com/SChernykh/p2pool/releases/download/v{version}/{file}",
     "assets": {
       "darwin-amd64": {
-        "file": "p2pool-v4.18-macos-x64.tar.gz",
-        "sha256": "a62be84b6ca4e4e980ab4b1785a6bc191d5eed15621f0777d3e91008457e8532"
+        "file": "p2pool-v4.18.1-macos-x64.tar.gz",
+        "sha256": "bbb9872724aa30305d6b49346a52795d375c1bae2e31e45cf5d3f37fa53342c5"
       },
       "darwin-arm64": {
-        "file": "p2pool-v4.18-macos-aarch64.tar.gz",
-        "sha256": "b9b6abae4380fb3adde0696e5a8edc40f88783f685e210668b9386f07ddba856"
+        "file": "p2pool-v4.18.1-macos-aarch64.tar.gz",
+        "sha256": "033fca6a0292e850c8807b93bc0ac39014d788b93ed4c5ea56ed09c949511c18"
       },
       "linux-amd64": {
-        "file": "p2pool-v4.18-linux-x64.tar.gz",
-        "sha256": "893691726b0218fe1883a7a326e2c69db4eb228fc72ba00c8adfa6be85b8a415"
+        "file": "p2pool-v4.18.1-linux-x64.tar.gz",
+        "sha256": "eeab5aca0edf4756cb295c5fda5b2d5344208aecbbdcb2ffd8471dfe14e6c2c5"
       },
       "linux-arm64": {
-        "file": "p2pool-v4.18-linux-aarch64.tar.gz",
-        "sha256": "da189a52c11d274112fb2c26495ba15b748b8504d278d8f8d16f3d8674747bb2"
+        "file": "p2pool-v4.18.1-linux-aarch64.tar.gz",
+        "sha256": "7e876d34f9fbd5fd8e39431e7185af23b58b5a5ad2c2847f33724592880a53d6"
       },
       "windows-amd64": {
-        "file": "p2pool-v4.18-windows-x64.zip",
-        "sha256": "36e53c383535c29222dfdbcd8d2bb372c610309f9a3f9435e99783431be830d4"
+        "file": "p2pool-v4.18.1-windows-x64.zip",
+        "sha256": "257094eb827aca2c08801775028c141e99966c3c640eb42ec094cf540fe588cc"
       }
     }
   }

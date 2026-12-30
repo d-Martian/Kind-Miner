@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-Martian/Kind-Miner/internal/core"
 	"github.com/d-Martian/Kind-Miner/internal/rollout"
 )
 
@@ -81,4 +82,26 @@ func TestEngineRollback(t *testing.T) {
 			t.Errorf("warning %q", e.warning())
 		}
 	})
+}
+
+// Going back to the previous engines does not bring the Wi-Fi back, and
+// records a good pair as a bad one.
+func TestAnOutageIsNotTheEnginesFault(t *testing.T) {
+	const held = "no network connection"
+	tests := []struct {
+		name  string
+		fault core.ConnectionFault
+		want  rollout.Observation
+	}{
+		{"an island is", core.ConnectionOK, rollout.Observation{Island: held}},
+		{"a lost node is not", core.NodeSilent, rollout.Observation{Offline: true}},
+		{"nor a lost network", core.NetworkDown, rollout.Observation{Offline: true}},
+		{"a p2pool that stopped is", core.P2PoolStopped, rollout.Observation{P2PoolStopped: true}},
+	}
+	for _, tt := range tests {
+		var got rollout.Observation
+		if blameHold(&got, tt.fault, held); got != tt.want {
+			t.Errorf("%s: %+v, want %+v", tt.name, got, tt.want)
+		}
+	}
 }

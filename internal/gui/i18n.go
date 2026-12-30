@@ -48,6 +48,12 @@ var (
 		core.IslandNoPeers,
 		core.IslandUnsynced,
 		core.IslandAlone,
+		core.ReasonNodeSilent,
+		core.ReasonNetworkDown,
+		core.ReasonP2PoolStopped,
+		core.ReasonHubNodeSilent,
+		core.ReasonHubNetworkDown,
+		core.ReasonHubP2PoolStopped,
 	}
 	reasonFormats = []string{
 		scheduler.ReasonBusyFormat,

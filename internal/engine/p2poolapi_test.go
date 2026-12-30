@@ -245,3 +245,57 @@ func TestReadStatsPeers(t *testing.T) {
 		t.Errorf("Peers = %d (known %v), want 12 from local/p2p", s.Peers, s.PeersKnown)
 	}
 }
+
+func TestReadStatsDatesTheNodesLastWord(t *testing.T) {
+	written := time.Date(2026, 12, 29, 17, 44, 30, 0, time.Local)
+	tests := []struct {
+		name     string
+		p2p      string
+		launched time.Time
+		heard    time.Time
+		reported time.Time
+	}{
+		{
+			// The live file of a p2pool whose node had been gone three hours:
+			// ten peers, and nothing else amiss.
+			name:     "the node's last word is counted back from when the file was written",
+			p2p:      `{"connections":10,"incoming_connections":0,"peer_list_size":761,"peers":[],"uptime":289874,"zmq_last_active":10788}`,
+			launched: written.Add(-80 * time.Hour),
+			heard:    written.Add(-10788 * time.Second),
+			reported: written,
+		},
+		{
+			name:     "a file left by the previous run says nothing about this one",
+			p2p:      `{"connections":10,"zmq_last_active":3}`,
+			launched: written.Add(time.Minute),
+		},
+		{
+			name:     "a p2pool that does not report it leaves it unknown",
+			p2p:      `{"connections":10}`,
+			launched: written.Add(-time.Hour),
+			reported: written,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := writeAPIFiles(t, sampleNetwork, samplePool, sampleLocal)
+			path := filepath.Join(dir, "local", "p2p")
+			if err := os.WriteFile(path, []byte(tt.p2p), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chtimes(path, written, written); err != nil {
+				t.Fatal(err)
+			}
+			p := NewP2Pool(P2PoolOptions{DataAPIDir: dir})
+			p.launched = tt.launched
+			p.readStats()
+			s, _ := p.Stats()
+			if !s.NodeHeard.Equal(tt.heard) {
+				t.Errorf("NodeHeard = %v, want %v", s.NodeHeard, tt.heard)
+			}
+			if !s.ReportedAt.Equal(tt.reported) {
+				t.Errorf("ReportedAt = %v, want %v", s.ReportedAt, tt.reported)
+			}
+		})
+	}
+}

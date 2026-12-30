@@ -295,6 +295,14 @@ func TestScreensFitInEveryLanguage(t *testing.T) {
 				u.dash.pill.Set(h, colorAccent)
 				check(fmt.Sprintf("the dashboard saying %q", h), dash, windowSize)
 			}
+			for _, r := range []string{
+				core.ReasonNodeSilent, core.ReasonNetworkDown, core.ReasonP2PoolStopped,
+				core.ReasonHubNodeSilent, core.ReasonHubNetworkDown, core.ReasonHubP2PoolStopped,
+			} {
+				h := fmt.Sprintf(lang.L("Standing by · %s · resumes when it clears"), reasonText(r))
+				u.dash.pill.Set(h, colorWarn)
+				check(fmt.Sprintf("the dashboard saying %q", h), dash, windowSize)
+			}
 			check("onboarding", onboardingPane(cfg)(), onboardingSize)
 			check("the progress screen", u.progressScreen(core.StepStartP2Pool), setupSize)
 			check("the error screen", u.errorScreen(errRender), setupSize)
@@ -328,6 +336,11 @@ func TestReasonText(t *testing.T) {
 			name:   "an island hold keeps its height",
 			reason: fmt.Sprintf(core.IslandOwnChainFormat, 20),
 			want:   fmt.Sprintf(fr[core.IslandOwnChainFormat], 20),
+		},
+		{
+			name:   "a lost connection is translated",
+			reason: core.ReasonNodeSilent,
+			want:   fr[core.ReasonNodeSilent],
 		},
 		{
 			name:   "an advisory's own words are shown as they came",

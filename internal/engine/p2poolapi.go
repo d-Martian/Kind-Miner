@@ -11,7 +11,7 @@ import (
 
 // P2PoolStats is the subset of p2pool's JSON statistics kind-miner uses.
 //
-// Field names come from p2pool v4.18: network/stats and pool/stats are
+// Field names come from p2pool v4.18.1: network/stats and pool/stats are
 // written in src/p2pool.cpp, local/stratum in src/stratum_server.cpp, local/p2p
 // in src/p2p_server.cpp. Re-check them when the pinned p2pool version changes.
 type P2PoolStats struct {
@@ -45,6 +45,18 @@ type P2PoolStats struct {
 	// peers.
 	Peers      uint64
 	PeersKnown bool
+	// NodeHeard is when p2pool last heard anything from its Monero node, from
+	// zmq_last_active in local/p2p. A live node announces every transaction, so
+	// this is normally seconds ago. It is the only sign of a lost node: p2pool
+	// goes on serving its last block template, and takes shares for it, for as
+	// long as the node is gone. Zero while unknown.
+	//
+	// p2pool also counts reconnecting as hearing from the node, so one recent
+	// time is not proof of a working one.
+	NodeHeard time.Time
+	// ReportedAt is when p2pool wrote local/p2p, which it does every minute
+	// while it runs. Zero while unknown.
+	ReportedAt time.Time
 
 	// Workers is p2pool's list of connected miners, one
 	// "addr,connected_seconds,difficulty,hashrate,user" string each
@@ -98,6 +110,10 @@ type poolStatsFile struct {
 
 type localP2PFile struct {
 	Connections uint64 `json:"connections"`
+	// ZMQLastActive is seconds since the node was last heard from, as of the
+	// file being written. A pointer so that a p2pool that does not report it
+	// is not read as one that heard from its node just now.
+	ZMQLastActive *uint64 `json:"zmq_last_active"`
 }
 
 type localStratumFile struct {
@@ -153,7 +169,7 @@ func (p *P2Pool) readStats() {
 	// its absence is normal early on and must not discard the other two files.
 	_ = readJSONFile(filepath.Join(dir, "local", "stratum"), &local)
 	var p2p localP2PFile
-	p2pErr := readJSONFile(filepath.Join(dir, "local", "p2p"), &p2p)
+	p2pAt, p2pErr := readDatedJSONFile(filepath.Join(dir, "local", "p2p"), &p2p)
 
 	s := P2PoolStats{
 		NetworkDifficulty:   net.Difficulty,
@@ -175,7 +191,19 @@ func (p *P2Pool) readStats() {
 		UpdatedAt:  time.Now(),
 	}
 
+	p.mu.Lock()
+	launched := p.launched
+	p.mu.Unlock()
+
 	p.statsMu.Lock()
+	// The files outlive the process that wrote them. One from before this
+	// p2pool started would date the node's last word to the previous run.
+	if p2pErr == nil && p2pAt.After(launched) {
+		s.ReportedAt = p2pAt
+		if p2p.ZMQLastActive != nil {
+			s.NodeHeard = p2pAt.Add(-time.Duration(*p2p.ZMQLastActive) * time.Second)
+		}
+	}
 	p.stats = s
 	p.statsOK = true
 	p.statsMu.Unlock()
@@ -187,6 +215,22 @@ func readJSONFile(path string, v any) error {
 		return err
 	}
 	return json.Unmarshal(data, v)
+}
+
+// readDatedJSONFile is readJSONFile, with the time the file was written. Both
+// come from one open file: p2pool replaces its files, and a path looked up
+// twice could pair one version's contents with another's time.
+func readDatedJSONFile(path string, v any) (time.Time, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return time.Time{}, err
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return time.Time{}, err
+	}
+	return fi.ModTime(), json.NewDecoder(f).Decode(v)
 }
 
 // RewardETA estimates how long until this miner's share of a p2pool block

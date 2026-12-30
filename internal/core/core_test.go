@@ -267,6 +267,7 @@ func TestShutdownEndsEveryWatchOnce(t *testing.T) {
 	s := New(config.Defaults())
 	watches := map[string]*chan struct{}{
 		"sidechain health": &s.islandStop,
+		"connection":       &s.connectionStop,
 		"advisory":         &s.advisoryStop,
 		"Nodo settings":    &s.nodoStop,
 		"local node":       &s.localWatchStop,

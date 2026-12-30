@@ -36,7 +36,7 @@ OUTPUT="${2:-${KM_TARGET:-kind-miner}}"
 
 # Pinned stock toolchain. Keep in sync with the `toolchain` line in go.mod.
 # Callers may export GOTOOLCHAIN=local to reproduce with the installed Go.
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.25.0}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 
 # Hermetic environment.
 export GOENV=off                     # ignore ~/.config/go/env entirely

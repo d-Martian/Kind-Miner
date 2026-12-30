@@ -316,3 +316,38 @@ func TestRelayCloseEndsLiveStreams(t *testing.T) {
 		t.Errorf("read after Close = %v, want EOF", err)
 	}
 }
+
+// With the network down, p2pool's ZMQ handshake still succeeds — the relay
+// answers it — so p2pool takes itself to be connected. The relay must not.
+func TestRelayHasNotHeardFromANodeItCannotReach(t *testing.T) {
+	r := startTestRelay(t, "127.0.0.1:1", func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("tor: host unreachable")
+	})
+	l := r.Local()
+	c, err := net.DialTimeout("tcp", net.JoinHostPort(l.Host, strconv.Itoa(l.ZMQPort)), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(2 * time.Second))
+	if err := zmtpHandshake(c, "SUB"); err != nil {
+		t.Fatalf("handshake with the relay: %v", err)
+	}
+	if _, err := c.Read(make([]byte, 1)); err != io.EOF {
+		t.Fatalf("read = %v, want EOF", err)
+	}
+	if at := r.LastHeard(); !at.IsZero() {
+		t.Errorf("LastHeard = %v from a node never reached", at)
+	}
+}
+
+func TestRelayNotesWhenTheNodeSpeaks(t *testing.T) {
+	echo := serveOnce(t, func(c net.Conn) { io.Copy(c, c) })
+	r := startTestRelay(t, echo, directDial)
+	l := r.Local()
+	before := time.Now()
+	roundTrip(t, net.JoinHostPort(l.Host, strconv.Itoa(l.RPCPort)))
+	if at := r.LastHeard(); at.Before(before) || at.After(time.Now()) {
+		t.Errorf("LastHeard = %v, want between %v and now", at, before)
+	}
+}
