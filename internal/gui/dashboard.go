@@ -506,7 +506,7 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 	if p2pool == nil {
 		// manage_p2pool is off: the user runs p2pool, and all kind-miner can
 		// say is where the miner is pointed.
-		d.link.Set(lang.L("Your p2pool"), "")
+		d.link.SetWords(lang.L("Your p2pool"))
 		d.link.SetColor(colorForeground)
 		d.linkDetail.Set(lang.L("Node"), core.StratumAddr())
 		return
@@ -517,7 +517,7 @@ func (d *dashboard) refreshConnection(cfg *config.Config) {
 	synced, known := p2pool.Synced()
 	ready := p2pool.Ready() && (synced || !known)
 	text, tint := connectionTile(ready, d.u.sup.Connection(), st)
-	d.link.Set(text, "")
+	d.link.SetWords(text)
 	d.link.SetColor(tint)
 
 	addr, viaTor := d.u.sup.Node()
@@ -581,17 +581,17 @@ func (d *dashboard) refreshHub() {
 	case errors.Is(err, hub.ErrWrongHub):
 		// xmrig refuses it too, so nothing is being mined for a stranger —
 		// but the user needs to know the pairing no longer matches.
-		d.link.Set(lang.L(hubWrongCert), "")
+		d.link.SetWords(lang.L(hubWrongCert))
 		d.link.SetColor(colorError)
 	case err != nil || !ok:
-		d.link.Set(lang.L(hubUnreachable), "")
+		d.link.SetWords(lang.L(hubUnreachable))
 		d.link.SetColor(colorAccent)
 	case d.u.sup.Connection() != core.ConnectionOK:
 		// The hub answers, but is cut off itself.
-		d.link.Set(faultLabel(d.u.sup.Connection()), "")
+		d.link.SetWords(faultLabel(d.u.sup.Connection()))
 		d.link.SetColor(colorWarn)
 	default:
-		d.link.Set(lang.L(hubConnected), "")
+		d.link.SetWords(lang.L(hubConnected))
 		d.link.SetColor(colorOK)
 	}
 	if !ok {

@@ -303,6 +303,16 @@ func TestScreensFitInEveryLanguage(t *testing.T) {
 				u.dash.pill.Set(h, colorWarn)
 				check(fmt.Sprintf("the dashboard saying %q", h), dash, windowSize)
 			}
+			// The four tiles are as wide as the widest, so a word too long for
+			// this one would widen the window by four times the difference.
+			for _, words := range []string{
+				lang.L(linkConnected), lang.L(linkSyncing), lang.L(linkNoPeers), faultLabel(core.NodeSilent),
+				faultLabel(core.NetworkDown), faultLabel(core.P2PoolStopped),
+				lang.L("Your p2pool"), lang.L(hubUnreachable), lang.L(hubWrongCert), lang.L(hubConnected),
+			} {
+				u.dash.link.SetWords(words)
+				check(fmt.Sprintf("the dashboard with its tile saying %q", words), dash, windowSize)
+			}
 			check("onboarding", onboardingPane(cfg)(), onboardingSize)
 			check("the progress screen", u.progressScreen(core.StepStartP2Pool), setupSize)
 			check("the error screen", u.errorScreen(errRender), setupSize)

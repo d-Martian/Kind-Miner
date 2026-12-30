@@ -151,9 +151,8 @@ const (
 	findHubFailed    = "Could not set %s up: %s"
 )
 
-// Connection card labels for a machine running its own p2pool. Two short words
-// at most: the four tiles are equally wide, so a long one here widens the
-// window by four times the difference. The header says it in full.
+// Connection card labels for a machine running its own p2pool. Kept short,
+// because the tile draws longer words smaller. The header says it in full.
 const (
 	linkConnected     = "Connected"
 	linkSyncing       = "Syncing"

@@ -161,7 +161,7 @@ func demoMining(d *dashboard, history []stats.Sample, cfg *config.Config) {
 	}
 
 	d.refreshPower(history)
-	d.link.Set("Connected", "")
+	d.link.SetWords("Connected")
 	d.link.SetColor(colorOK)
 }
 
