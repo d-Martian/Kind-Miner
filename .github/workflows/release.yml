@@ -42,12 +42,12 @@ jobs:
           # macos-13 Intel image, and a job asking for it queues forever. Go
           # passes -arch x86_64 to Apple's clang for cgo, so the arm64 runner
           # builds the Intel binary natively enough.
-          - runner: macos-14
+          - runner: macos-15
             goos: darwin
             goarch: amd64
 
           # macOS Apple Silicon (native arm64 runner)
-          - runner: macos-14
+          - runner: macos-15
             goos: darwin
             goarch: arm64
 
@@ -74,6 +74,10 @@ jobs:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: 1
+          # The oldest macOS the app starts on. Left unset, clang takes the
+          # runner's own version, so moving to a newer runner would quietly
+          # drop everyone still on an older macOS. Other systems ignore it.
+          MACOSX_DEPLOYMENT_TARGET: "14.0"
         run: |
           EXT=""
           [[ "${{ matrix.goos }}" == "windows" ]] && EXT=".exe"
