@@ -97,6 +97,10 @@ func TestParse(t *testing.T) {
 		{"a floor that is not a version", string(manifest(1, `,"min_versions":{"p2pool":"latest"}`)), "not a version"},
 		{"a fork with no height", string(manifest(1, `,"forks":[{"name":"v5","chain":"sidechain","requires":{"p2pool":"4.19"}}]`)), "incomplete"},
 		{"a node with no ZMQ port", string(manifest(1, `,"nodes":[{"host":"a.onion","rpc_port":18089}]`)), "incomplete"},
+		// Caught at signing, so no client is ever shown a version it cannot
+		// compare — or a link smuggled in where a version belongs.
+		{"a latest release that is not a tag", string(manifest(1, `,"latest":"0.2.0"`)), "not a release tag"},
+		{"a latest release that is a link", string(manifest(1, `,"latest":"https://example.com/kind-miner"`)), "not a release tag"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -104,6 +108,9 @@ func TestParse(t *testing.T) {
 				t.Errorf("err = %v, want %q", err, c.want)
 			}
 		})
+	}
+	if m, err := Parse(manifest(1, `,"latest":"v0.2.0-rc12"`)); err != nil || m.Latest != "v0.2.0-rc12" {
+		t.Errorf("a release tag as latest: %+v, %v", m, err)
 	}
 }
 

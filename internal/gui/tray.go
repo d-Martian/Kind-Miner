@@ -32,6 +32,9 @@ type trayView struct {
 	pauseLabel   string
 	mineNowLabel string
 	kindness     kindness.Level
+	// update is the item that opens the upgrade steps, "" while there is no
+	// newer release.
+	update string
 }
 
 // trayRenderer puts a trayView on screen.
@@ -89,6 +92,9 @@ func (u *uiApp) computeTrayView(now time.Time) (trayView, bool) {
 	}
 	if override == scheduler.OverrideMine {
 		v.mineNowLabel = lang.L(labelMineAuto)
+	}
+	if o, ok := u.offer(); ok {
+		v.update = fmt.Sprintf(lang.L(updateTrayLabel), o.Latest)
 	}
 	return v, true
 }

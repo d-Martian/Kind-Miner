@@ -11,6 +11,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/d-Martian/Kind-Miner/internal/config"
@@ -37,6 +38,9 @@ type dashboard struct {
 
 	pill   *statusPill
 	uptime *canvas.Text
+	// update opens the upgrade steps, on a row of its own under the header,
+	// shown only while a newer release is out.
+	update *widget.Button
 
 	hash   *statTile
 	income *statTile
@@ -73,7 +77,7 @@ func (u *uiApp) newDashboard() *dashboard {
 	footer := d.newFooter()
 
 	body := container.NewBorder(
-		container.NewVBox(header, tiles),
+		container.NewVBox(header, d.update, tiles),
 		container.NewVBox(details, footer),
 		nil, nil,
 		plot,
@@ -91,6 +95,13 @@ func (d *dashboard) newHeader() fyne.CanvasObject {
 
 	settings := widget.NewButton(lang.L("Settings"), d.u.onSettings)
 	settings.Importance = widget.LowImportance
+
+	// As quiet as Settings, but not beside it: next to the longest reasons for
+	// not mining it made the window wider than 760, in English too. The chart
+	// can spare a row's height for the few days a release is news.
+	d.update = widget.NewButtonWithIcon(lang.L(updateButton), theme.DownloadIcon(), d.u.showUpdate)
+	d.update.Importance = widget.LowImportance
+	d.update.Hide()
 
 	return container.NewBorder(nil, nil,
 		d.pill.Object(),
@@ -253,6 +264,17 @@ func setVisible(o fyne.CanvasObject, show bool) {
 	}
 }
 
+// offerUpdate shows or hides the row that opens the upgrade steps. The tiles
+// and the chart move to make room for it, and showing an item does not by
+// itself lay out what is around it.
+func (d *dashboard) offerUpdate(show bool) {
+	if d.update.Visible() == show {
+		return
+	}
+	setVisible(d.update, show)
+	d.object.Refresh()
+}
+
 // detailColumn heads one group of the details panel, so a value can be found
 // without reading all four columns.
 func detailColumn(title string, list *kvList) fyne.CanvasObject {
@@ -286,6 +308,9 @@ func (d *dashboard) refresh() {
 	d.refreshPower(history)
 	d.refreshConnection(cfg)
 	d.refreshChart(history, cfg, sched.Ceiling(), paused)
+
+	_, offered := d.u.offer()
+	d.offerUpdate(offered)
 
 	d.pause.SetText(pauseLabel(override, paused))
 	_, waiting := sched.IdleCountdown()

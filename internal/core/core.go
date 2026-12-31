@@ -28,6 +28,7 @@ import (
 	"github.com/d-Martian/Kind-Miner/internal/nodo"
 	"github.com/d-Martian/Kind-Miner/internal/scheduler"
 	"github.com/d-Martian/Kind-Miner/internal/stats"
+	"github.com/d-Martian/Kind-Miner/internal/update"
 )
 
 // stratumPort is the local port p2pool exposes and XMRig connects to.
@@ -135,6 +136,10 @@ type Supervisor struct {
 	// adv is the advisory's standing, and advisoryStop ends its watch.
 	adv          AdvisoryStatus
 	advisoryStop chan struct{}
+	// offer is the newer release the advisory names, when offered; see
+	// Update.
+	offer   update.Offer
+	offered bool
 	// hhStop ends the polling of the hub a paired machine mines to; hh is its
 	// last answer (hhOK once there is one) and hhErr the last failure.
 	hhStop chan struct{}

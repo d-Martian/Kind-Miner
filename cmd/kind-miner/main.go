@@ -30,6 +30,7 @@ func main() {
 		fmt.Printf("kind-miner %s\n", version)
 		return
 	}
+	core.SetVersion(version)
 	if *configPath != "" {
 		config.SetPath(*configPath)
 	}

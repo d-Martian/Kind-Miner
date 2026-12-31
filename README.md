@@ -54,8 +54,8 @@ Then pick the install that fits the machine:
 |---|---|---|
 | A Debian, Ubuntu or Mint desktop (x86-64) | [apt](#debian-ubuntu-and-mint-apt): `kind-miner` | automatic, weekly |
 | A box with no screen — a [Monero Nodo](https://moneronodo.com/), a home server — on Debian or Ubuntu (x86-64 or arm64) | [apt](#debian-ubuntu-and-mint-apt): `kind-minerd` | automatic, weekly |
-| Any other Linux desktop (x86-64) | [AppImage or Flatpak](#other-linux-desktops-appimage-or-flatpak) | download each new release |
-| macOS or Windows | [an archive](#macos-windows-or-a-bare-linux-binary) | download each new release |
+| Any other Linux desktop (x86-64) | [AppImage or Flatpak](#other-linux-desktops-appimage-or-flatpak) | [it tells you, with a command to paste](docs/install.md#when-a-new-version-is-out) |
+| macOS or Windows | [an archive](#macos-windows-or-a-bare-linux-binary) | [it tells you, with the steps](docs/install.md#when-a-new-version-is-out) |
 
 Linux is the primary target; macOS and Windows work but are less tested.
 
@@ -110,8 +110,8 @@ Upgrading, removing and troubleshooting the apt packages: [Install notes](docs/i
 ### Other Linux desktops: AppImage or Flatpak
 
 Both carry XMRig, P2Pool and Tor, so nothing is downloaded when you first run
-them. Neither updates itself: when a new release is out, download it the same
-way.
+them. Neither updates itself, but kind-miner tells you when a new release is
+out and gives you the command that installs it.
 
 **AppImage** — one file that is the whole program. It stays in whichever folder your terminal is in when you run the block, so run it where you want to permanently keep it; a new terminal starts in your home folder, which is fine. Copy the whole block, paste it in and press Enter. It downloads the file, checks it, and starts kind-miner only if the check passes:
 

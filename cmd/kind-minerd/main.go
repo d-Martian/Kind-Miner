@@ -57,6 +57,7 @@ common flags:
 `
 
 func main() {
+	core.SetVersion(version)
 	if len(os.Args) < 2 {
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)

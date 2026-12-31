@@ -31,6 +31,7 @@ type systrayTray struct {
 	payoutRows                                       []*systray.MenuItem
 	kinds                                            []*systray.MenuItem
 	mineNow, pause, resume                           *systray.MenuItem
+	update                                           *systray.MenuItem
 
 	last      trayView
 	lastIcon  fyne.Resource
@@ -101,6 +102,11 @@ func newSystrayTray(u *uiApp) *systrayTray {
 	onClick(t.resume, u.onToggle)
 
 	systray.AddSeparator()
+	// Made now and hidden, like Resume: an item added later would be a new
+	// item in a menu the host already has.
+	t.update = systray.AddMenuItem(lang.L(updateButton), "")
+	t.update.Hide()
+	onClick(t.update, u.showUpdate)
 	onClick(systray.AddMenuItem(lang.L("Open kind-miner"), ""), u.showWindow)
 	onClick(systray.AddMenuItem(lang.L("Settings"), ""), u.onSettings)
 	systray.AddSeparator()
@@ -138,6 +144,14 @@ func (t *systrayTray) render(v trayView) {
 			t.pause.Show()
 		}
 	}
+	if !t.rendered || v.update != t.last.update {
+		if v.update == "" {
+			t.update.Hide()
+		} else {
+			t.update.SetTitle(v.update)
+			t.update.Show()
+		}
+	}
 	if !t.rendered || v.kindness != t.last.kindness {
 		for i, item := range t.kinds {
 			if i < len(kindness.Order) && kindness.Order[i] == v.kindness {
@@ -163,7 +177,7 @@ func (t *systrayTray) render(v trayView) {
 	}
 
 	t.last.status, t.last.mineNowLabel, t.last.pauseLabel = v.status, v.mineNowLabel, v.pauseLabel
-	t.last.paused, t.last.kindness = v.paused, v.kindness
+	t.last.paused, t.last.kindness, t.last.update = v.paused, v.kindness, v.update
 	t.rendered = true
 }
 

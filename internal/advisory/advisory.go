@@ -23,6 +23,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/d-Martian/Kind-Miner/internal/update"
 )
 
 // Manifest is the advisory.
@@ -40,6 +42,11 @@ type Manifest struct {
 	Nodes []Node `json:"nodes,omitempty"`
 	// Notice is one sentence to show the user, if there is anything to say.
 	Notice string `json:"notice,omitempty"`
+	// Latest is the newest kind-miner release, by tag ("v0.2.0-rc12"). An
+	// older copy says a new version is out and how to get it; see package
+	// update, which builds the link — the manifest never carries one. Older
+	// clients ignore the field.
+	Latest string `json:"latest,omitempty"`
 }
 
 // Fork is a height from which an engine needs a version.
@@ -97,6 +104,11 @@ func Parse(data []byte) (Manifest, error) {
 	for _, n := range m.Nodes {
 		if n.Host == "" || n.RPCPort <= 0 || n.RPCPort > 65535 || n.ZMQPort <= 0 || n.ZMQPort > 65535 {
 			return Manifest{}, fmt.Errorf("the advisory's node %q is incomplete", n.Host)
+		}
+	}
+	if m.Latest != "" {
+		if _, ok := update.Parse(m.Latest); !ok {
+			return Manifest{}, fmt.Errorf("the advisory's latest release %q is not a release tag (v1.2.3 or v1.2.3-rc4)", m.Latest)
 		}
 	}
 	return m, nil

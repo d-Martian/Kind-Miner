@@ -83,8 +83,9 @@ Skip `init` and the service waits to be set up from a desktop instead: see
 
 Once a day every install fetches a small signed file over Tor, from
 `https://d-martian.github.io/Kind-Miner/advisory/`: the oldest engine
-versions still safe to run, any upcoming fork heights, and the default node
-list. It carries facts, never code, so the most its signing key could do is
+versions still safe to run, any upcoming fork heights, the default node list,
+and the newest kind-miner release, which `kind-minerd status` reports when
+this one is older. It carries facts, never code, so the most its signing key could do is
 stop mining, and it does that only on positive knowledge: an engine known to
 be older than the floor, or a fork height passed without the version it
 needs. You see "Update needed" with the reason. An engine you built yourself

@@ -21,6 +21,7 @@ import (
 	"github.com/d-Martian/Kind-Miner/internal/instance"
 	"github.com/d-Martian/Kind-Miner/internal/kindness"
 	"github.com/d-Martian/Kind-Miner/internal/scheduler"
+	"github.com/d-Martian/Kind-Miner/internal/update"
 )
 
 const appID = instance.AppID
@@ -73,6 +74,11 @@ type uiApp struct {
 	// it rather than rebuilding it under the user.
 	settingsWin   fyne.Window
 	settingsShown bool
+
+	// updateDialog is the update steps, while open; see showUpdate.
+	// updateOffer stands in for the supervisor's offer in tests.
+	updateDialog dialog.Dialog
+	updateOffer  func() (update.Offer, bool)
 
 	// hasTray records whether a system-tray / menu-bar host exists. It drives
 	// close-to-tray vs close-to-quit, and whether a tray icon is registered.
@@ -458,6 +464,7 @@ func (u *uiApp) updateDashboard() {
 		u.dash.refresh()
 	}
 	u.refreshTray()
+	u.noticeUpdate()
 }
 
 // ---- system tray ----

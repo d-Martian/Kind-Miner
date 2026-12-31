@@ -7,12 +7,28 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/d-Martian/Kind-Miner/internal/advisory"
 	"github.com/d-Martian/Kind-Miner/internal/autoinstall"
 	"github.com/d-Martian/Kind-Miner/internal/nodes"
+	"github.com/d-Martian/Kind-Miner/internal/update"
 )
+
+// appVersion is the tag this build was stamped with; see SetVersion.
+var appVersion = "dev"
+
+// SetVersion records this build's version, so the advisory's latest release
+// can be compared with it. Both mains call it with their -X main.version
+// before New. Taking it from there, rather than stamping a variable here,
+// leaves the build flags alone: they must match in three places, and a
+// rebuilder's binary in all of them.
+func SetVersion(v string) { appVersion = v }
+
+// installKind is how this copy was installed, which does not change while it
+// runs.
+var installKind = sync.OnceValue(update.Detect)
 
 // The advisory is checked once a day, through Tor and never around it. Its
 // verdict is re-applied every minute, because a fork height is passed by the
@@ -98,6 +114,15 @@ func combineHolds(holds map[string]string) string {
 		}
 	}
 	return strings.Join(parts, "; ")
+}
+
+// Update reports a newer kind-miner than this one, as the advisory last said;
+// ok is false when there is none, and always for a build that is not a
+// release.
+func (s *Supervisor) Update() (offer update.Offer, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.offer, s.offered
 }
 
 // Advisory reports the advisory's standing.
@@ -191,13 +216,24 @@ func (s *Supervisor) applyAdvisory(m advisory.Manifest, have bool, checked, now 
 	if checked.IsZero() || now.Sub(checked) > advisoryStaleAfter {
 		v.Warnings = append(v.Warnings, "the advisory has not been checked for more than 3 days")
 	}
+	// An expired manifest stops counting for this as for everything else.
+	var offer update.Offer
+	var offered bool
+	if have && now.Before(m.Expires) {
+		offer, offered = update.Check(appVersion, m.Latest, installKind())
+	}
 	s.mu.Lock()
 	changed := s.adv.Stop != v.Stop
 	s.adv.Serial, s.adv.Checked, s.adv.Stop, s.adv.Warnings = 0, checked, v.Stop, v.Warnings
 	if have {
 		s.adv.Serial = m.Serial
 	}
+	newOffer := offered && offer.Latest != s.offer.Latest
+	s.offer, s.offered = offer, offered
 	s.mu.Unlock()
+	if newOffer {
+		log.Printf("update: kind-miner %s is out; this is %s (%s)", offer.Latest, offer.Running, offer.URL())
+	}
 	if changed {
 		if v.Stop != "" {
 			log.Printf("warning: holding the miner: %s", v.Stop)
