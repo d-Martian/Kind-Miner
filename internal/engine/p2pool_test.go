@@ -100,6 +100,10 @@ func TestP2PoolLastWords(t *testing.T) {
 		{"an unstamped line is kept as it is",
 			"P2Pool can't continue execution: panic at /p2pool/src/tcp_server.cpp:254",
 			"P2Pool can't continue execution: panic at /p2pool/src/tcp_server.cpp:254"},
+		{"the reason p2pool refuses its arguments is kept",
+			`Invalid wallet address. Try "p2pool --help".`, `Invalid wallet address. Try "p2pool --help".`},
+		{"the sign-off after that reason says nothing about why",
+			`Invalid or missing command line. Try "p2pool --help".`, ""},
 		{"a blank line is nothing", "   ", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

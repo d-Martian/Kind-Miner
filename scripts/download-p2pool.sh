@@ -2,7 +2,7 @@
 # Downloads pre-built p2pool binaries for each target platform.
 set -euo pipefail
 
-P2POOL_VERSION="4.18.1"
+P2POOL_VERSION="4.19"
 GITHUB="https://github.com/SChernykh/p2pool/releases/download/v${P2POOL_VERSION}"
 DIST="$(dirname "$0")/../dist"
 
@@ -14,14 +14,14 @@ declare -A URLS=(
   ["windows-amd64"]="${GITHUB}/p2pool-v${P2POOL_VERSION}-windows-x64.zip"
 )
 
-# SHA256 checksums for v4.18.1 — update when bumping P2POOL_VERSION.
+# SHA256 checksums for v4.19 — update when bumping P2POOL_VERSION.
 # Kept in sync with internal/autoinstall/deps.json (the runtime pin manifest).
 declare -A SUMS=(
-  ["linux-amd64"]="eeab5aca0edf4756cb295c5fda5b2d5344208aecbbdcb2ffd8471dfe14e6c2c5"
-  ["linux-arm64"]="7e876d34f9fbd5fd8e39431e7185af23b58b5a5ad2c2847f33724592880a53d6"
-  ["darwin-amd64"]="bbb9872724aa30305d6b49346a52795d375c1bae2e31e45cf5d3f37fa53342c5"
-  ["darwin-arm64"]="033fca6a0292e850c8807b93bc0ac39014d788b93ed4c5ea56ed09c949511c18"
-  ["windows-amd64"]="257094eb827aca2c08801775028c141e99966c3c640eb42ec094cf540fe588cc"
+  ["linux-amd64"]="c42ba92288309cf322b48febdd0db2f97ba322d460ef778907fb0f5dc809c91c"
+  ["linux-arm64"]="38dc6522a020edd22aed9c101739070fcb14b6248aa78ac1fc054321a8be5e0e"
+  ["darwin-amd64"]="167da66abe1936629877161292efd02c74e3cea1ae1090a0f4e1064e79a1d1bf"
+  ["darwin-arm64"]="13b7562d8829b6b30d5f6ed12be082917e954c0eb3553c4dfe9d5671246bd4b0"
+  ["windows-amd64"]="40209048731c6cbb9aa5ff699e4648ad541b361f0fab93ba148f7692a9ef7e52"
 )
 
 download_and_extract() {

@@ -548,13 +548,22 @@ var p2poolStamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+\
 // user exactly that and hid the EADDRINUSE printed just before it. The
 // timestamp is dropped too: it is UTC, and next to the user's own clock it
 // reads as hours off.
+//
+// Refusing its arguments, p2pool signs off differently: the reason first
+// ("Invalid wallet address. …"), then always badArguments. Before 4.19
+// neither reached us — p2pool aborted with both still in its buffers — so
+// 4.19 is the first version that needs the second one skipped.
 func lastWords(line string) string {
 	msg := p2poolStamp.ReplaceAllString(strings.TrimSpace(line), "")
-	if msg == "Log stopped" {
+	if msg == "Log stopped" || msg == badArguments {
 		return ""
 	}
 	return msg
 }
+
+// badArguments is the line p2pool ends on whenever it refuses its command
+// line, whatever was wrong with it (get_params in p2pool's main.cpp).
+const badArguments = `Invalid or missing command line. Try "p2pool --help".`
 
 // earlyExitError is the error for a p2pool that died before becoming ready,
 // quoting its last words.

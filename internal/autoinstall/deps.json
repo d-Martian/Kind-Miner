@@ -25,28 +25,28 @@
   },
   "p2pool": {
     "repo": "SChernykh/p2pool",
-    "version": "4.18.1",
+    "version": "4.19",
     "url_template": "https://github.com/SChernykh/p2pool/releases/download/v{version}/{file}",
     "assets": {
       "darwin-amd64": {
-        "file": "p2pool-v4.18.1-macos-x64.tar.gz",
-        "sha256": "bbb9872724aa30305d6b49346a52795d375c1bae2e31e45cf5d3f37fa53342c5"
+        "file": "p2pool-v4.19-macos-x64.tar.gz",
+        "sha256": "167da66abe1936629877161292efd02c74e3cea1ae1090a0f4e1064e79a1d1bf"
       },
       "darwin-arm64": {
-        "file": "p2pool-v4.18.1-macos-aarch64.tar.gz",
-        "sha256": "033fca6a0292e850c8807b93bc0ac39014d788b93ed4c5ea56ed09c949511c18"
+        "file": "p2pool-v4.19-macos-aarch64.tar.gz",
+        "sha256": "13b7562d8829b6b30d5f6ed12be082917e954c0eb3553c4dfe9d5671246bd4b0"
       },
       "linux-amd64": {
-        "file": "p2pool-v4.18.1-linux-x64.tar.gz",
-        "sha256": "eeab5aca0edf4756cb295c5fda5b2d5344208aecbbdcb2ffd8471dfe14e6c2c5"
+        "file": "p2pool-v4.19-linux-x64.tar.gz",
+        "sha256": "c42ba92288309cf322b48febdd0db2f97ba322d460ef778907fb0f5dc809c91c"
       },
       "linux-arm64": {
-        "file": "p2pool-v4.18.1-linux-aarch64.tar.gz",
-        "sha256": "7e876d34f9fbd5fd8e39431e7185af23b58b5a5ad2c2847f33724592880a53d6"
+        "file": "p2pool-v4.19-linux-aarch64.tar.gz",
+        "sha256": "38dc6522a020edd22aed9c101739070fcb14b6248aa78ac1fc054321a8be5e0e"
       },
       "windows-amd64": {
-        "file": "p2pool-v4.18.1-windows-x64.zip",
-        "sha256": "257094eb827aca2c08801775028c141e99966c3c640eb42ec094cf540fe588cc"
+        "file": "p2pool-v4.19-windows-x64.zip",
+        "sha256": "40209048731c6cbb9aa5ff699e4648ad541b361f0fab93ba148f7692a9ef7e52"
       }
     }
   }

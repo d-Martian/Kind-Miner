@@ -25,3 +25,6 @@ live payout.
 
 4.18.1 prints both lines unchanged, at the same places; its log.h is
 untouched, so its directory is a copy of 4.18's.
+
+4.19 prints both lines unchanged too (p2pool.cpp's is now at line 639), and its
+log.h is untouched, so its directory is a copy of 4.18.1's.
