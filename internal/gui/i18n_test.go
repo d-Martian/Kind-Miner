@@ -23,6 +23,7 @@ import (
 	"github.com/d-Martian/Kind-Miner/internal/core"
 	"github.com/d-Martian/Kind-Miner/internal/kindness"
 	"github.com/d-Martian/Kind-Miner/internal/scheduler"
+	"github.com/d-Martian/Kind-Miner/internal/update"
 )
 
 // languages are the translations kind-miner ships, by file name, with the
@@ -283,6 +284,7 @@ func TestScreensFitInEveryLanguage(t *testing.T) {
 			}
 
 			dash := u.dashboardScreen()
+			u.dash.offerUpdate(true)
 			u.dash.hash.SetLabel(hashTileCaption(true, scheduler.ReasonP2PoolSyncing))
 			balanced := kindness.Get(kindness.Balanced)
 			for _, h := range []string{
@@ -316,6 +318,14 @@ func TestScreensFitInEveryLanguage(t *testing.T) {
 			check("onboarding", onboardingPane(cfg)(), onboardingSize)
 			check("the progress screen", u.progressScreen(core.StepStartP2Pool), setupSize)
 			check("the error screen", u.errorScreen(errRender), setupSize)
+
+			for _, how := range []update.Install{update.AppImage, update.Flatpak, update.DebDesktop, update.Archive} {
+				o := offerFor(how)
+				steps := upgradeSteps(o, "linux", "amd64", "/home/u/km/kind-miner", "/home/u/km.AppImage")
+				check(fmt.Sprintf("the update steps for install %d", how), u.updateContent(o, steps), updateDialogSize)
+			}
+			win := offerFor(update.Archive)
+			check("the update steps on Windows", u.updateContent(win, upgradeSteps(win, "windows", "amd64", `C:\\Users\\u\\km\\kind-miner.exe`, "")), updateDialogSize)
 
 			u.showSettings()
 			check("settings", u.settingsWin.Content(), u.settingsWin.Canvas().Size())

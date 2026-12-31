@@ -10,6 +10,7 @@ import (
 
 	"github.com/d-Martian/Kind-Miner/internal/config"
 	"github.com/d-Martian/Kind-Miner/internal/nodes"
+	"github.com/d-Martian/Kind-Miner/internal/update"
 )
 
 const sampleAddress = "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A"
@@ -373,5 +374,25 @@ func TestStatusAdvisoryLine(t *testing.T) {
 				t.Errorf("status lacks %q:\n%s", c.want, out)
 			}
 		})
+	}
+}
+
+// A box nobody looks at says a release is out where its owner does look, with
+// the one command that installs it — or where to get it, for a copy apt does
+// not manage.
+func TestStatusSaysAnUpdateIsOut(t *testing.T) {
+	deb := update.Offer{Latest: "v0.2.0-rc12", Running: "v0.2.0-rc11", Install: update.DebDaemon}
+	out := formatStatus(daemonStatus{State: "mining", UpdateLatest: deb.Latest, UpdateHow: daemonUpgrade(deb)})
+	for _, want := range []string{"v0.2.0-rc12 is out", "sudo apt update && sudo apt install kind-minerd"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("status does not say %q:\n%s", want, out)
+		}
+	}
+	byHand := update.Offer{Latest: "v0.2.0-rc12", Running: "v0.2.0-rc11", Install: update.Archive}
+	if how := daemonUpgrade(byHand); !strings.Contains(how, "/releases/tag/v0.2.0-rc12") || strings.Contains(how, "apt") {
+		t.Errorf("a copy installed by hand is told %q", how)
+	}
+	if strings.Contains(formatStatus(daemonStatus{State: "mining"}), "update") {
+		t.Error("status mentions an update when there is none")
 	}
 }

@@ -183,3 +183,37 @@ const (
 // kindnessWhyNote sits under the kindness presets. It answers "why is my
 // hashrate lower than with another miner" before anyone has to ask.
 const kindnessWhyNote = "While you're using the computer, kind-miner mines on its efficiency cores at the Ghost ceiling, so you never feel it, and moves to every core once you've been away for the time set below. Full skips that wait, and mines on every core straight away, as dedicated miners such as Gupax do all the time."
+
+// A newer release, as the signed advisory names it. Said in three places and
+// no louder than that: a button under the window's header, a line in the tray,
+// and one notification per release — never a second for the same one. The
+// steps are for the way this copy was installed, so nobody has to work out
+// which of the README's five installs they did months ago.
+const (
+	updateButton       = "Update available"
+	updateTitle        = "A new kind-miner is out"
+	updateIntro        = "kind-miner %s is out. This is %s."
+	updateKept         = "Your wallet, settings and earnings history carry over."
+	updateNoticeTitle  = "kind-miner %s is out"
+	updateNoticeBody   = "Open kind-miner and choose “Update available” to see how to install it."
+	updateTrayLabel    = "Update available: %s…"
+	updateOpenPage     = "Open the release page"
+	updateWhatsNew     = "See what’s new"
+	updateByHand       = "Rather download it yourself? Every file is on the release page, with a checksum beside it."
+	updateCopy         = "Copy"
+	updateCopied       = "Copied"
+	updateRestart      = "Quit kind-miner, then open it again from your applications menu."
+	updateRestartPlain = "Quit kind-miner, then open it again."
+
+	updateAppImageRun = "Paste this into a terminal. It downloads the new AppImage beside this one, checks it, and puts it in this one’s place — under this one’s name, which your applications menu and start-at-login point at:"
+	updateFlatpakRun  = "Paste this into a terminal. It downloads the new bundle, checks it, and installs it:"
+	updateFlatpakOld  = "Once the new version is running, this removes the old one:"
+	updateFlathub     = "Installed kind-miner from Flathub or a software centre instead? Update it there."
+	updateAptSoon     = "apt installs it by itself on Thursday afternoon. To have it now, paste this into a terminal:"
+	updateAptRestart  = "Quit kind-miner, then open it again: a running kind-miner keeps its version until it is next opened."
+	updateArchiveRun  = "Paste this into a terminal. It downloads the new archive beside this program, checks it, and puts the new kind-miner in this one’s place. The bin folder beside it, which holds the engines and p2pool’s data, stays as it is:"
+	updateDownload    = "Download %s from the release page."
+	updateWinQuit     = "Quit kind-miner."
+	updateWinReplace  = "Unzip it, and put its kind-miner.exe in place of this one, in %s. Leave the bin folder beside it: it holds the engines and p2pool’s data."
+	updateWinReopen   = "Open kind-miner again."
+)

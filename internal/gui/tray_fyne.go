@@ -24,6 +24,7 @@ type fyneTray struct {
 
 	status, hashrate, income, uptime, shares, reward *fyne.MenuItem
 	payouts, pause, mineNow                          *fyne.MenuItem
+	kind, update, open, settings                     *fyne.MenuItem
 	kindItems                                        []*fyne.MenuItem
 
 	lastKey  trayMenuKey
@@ -54,21 +55,33 @@ func newFyneTray(u *uiApp, desk desktop.App) *fyneTray {
 		kinds = append(kinds, item)
 	}
 	t.kindItems = kinds
-	kind := fyne.NewMenuItem(lang.L("Kindness"), nil)
-	kind.ChildMenu = fyne.NewMenu("", kinds...)
+	t.kind = fyne.NewMenuItem(lang.L("Kindness"), nil)
+	t.kind.ChildMenu = fyne.NewMenu("", kinds...)
+	t.update = fyne.NewMenuItem(lang.L(updateButton), u.showUpdate)
+	t.open = fyne.NewMenuItem(lang.L("Open kind-miner"), u.showWindow)
+	t.settings = fyne.NewMenuItem(lang.L("Settings"), u.onSettings)
 
-	t.menu = fyne.NewMenu("kind-miner",
-		t.status, t.hashrate, t.income, t.uptime, t.shares, t.reward, t.payouts,
-		fyne.NewMenuItemSeparator(),
-		kind, t.mineNow, t.pause,
-		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem(lang.L("Open kind-miner"), u.showWindow),
-		fyne.NewMenuItem(lang.L("Settings"), u.onSettings),
-	)
+	t.menu = fyne.NewMenu("kind-miner", t.items(false)...)
 	desk.SetSystemTrayMenu(t.menu) // Fyne appends a Quit item automatically
 	desk.SetSystemTrayIcon(resMining)
 	t.lastIcon, t.lastAt = resMining, time.Now()
 	return t
+}
+
+// items is the menu, with the update item when a newer release is out. A
+// Fyne menu item cannot be hidden, so it is left out instead; the menu is
+// re-applied whole on any change in any case.
+func (t *fyneTray) items(withUpdate bool) []*fyne.MenuItem {
+	items := []*fyne.MenuItem{
+		t.status, t.hashrate, t.income, t.uptime, t.shares, t.reward, t.payouts,
+		fyne.NewMenuItemSeparator(),
+		t.kind, t.mineNow, t.pause,
+		fyne.NewMenuItemSeparator(),
+	}
+	if withUpdate {
+		items = append(items, t.update)
+	}
+	return append(items, t.open, t.settings)
 }
 
 func (t *fyneTray) snoozeMenu() *fyne.Menu {
@@ -92,7 +105,7 @@ func (t *fyneTray) render(v trayView) {
 		toggle = lang.L(labelResume)
 	}
 	key := trayMenuKey{
-		controls: v.status + "\x00" + toggle + "\x00" + v.mineNowLabel + "\x00" + string(v.kindness),
+		controls: v.status + "\x00" + toggle + "\x00" + v.mineNowLabel + "\x00" + string(v.kindness) + "\x00" + v.update,
 		stats: v.hashrate + "\x00" + v.income + "\x00" + v.uptime + "\x00" + v.shares + "\x00" + v.reward +
 			"\x00" + strings.Join(v.payouts, "\x00"),
 	}
@@ -116,6 +129,10 @@ func (t *fyneTray) render(v trayView) {
 			item.Checked = kindness.Order[i] == v.kindness
 		}
 	}
+	if v.update != "" {
+		t.update.Label = v.update
+	}
+	t.menu.Items = t.items(v.update != "")
 	t.desk.SetSystemTrayMenu(t.menu) // re-apply to reflect the new labels
 }
 

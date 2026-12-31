@@ -36,6 +36,36 @@ Extra detail for the install steps in the [README](../README.md#install).
   engines, the timer, the config, and the state — p2pool's data, the hub's
   certificate and tokens, the onion keys.
 
+## When a new version is out
+
+- **apt** keeps both packages up to date by itself; see
+  [Notes on the apt packages](#notes-on-the-apt-packages).
+- **Everything else** — the AppImage, the Flatpak, the macOS and Windows
+  archives — kind-miner tells you about. An **Update available** button
+  appears at the top of the window, the same line appears in the tray menu,
+  and you get one notification per release, never repeated. The button opens
+  the steps for the way *this* copy was installed:
+  - the AppImage and the Linux and macOS archives get one command to paste
+    into a terminal. It downloads the release, checks it against its
+    `.sha256`, and puts it in place under the old file's name, which the
+    menu entry and start-at-login point at.
+  - the Flatpak gets one command that downloads, checks and installs the new
+    version, and one that removes the old, which it installs beside.
+  - Windows gets four short steps: download, quit, swap `kind-miner.exe`,
+    reopen.
+
+Your wallet, settings and history carry over. A running kind-miner keeps its
+version until it is next opened, so quit it and open it again. On a headless
+box, `kind-minerd status` shows an `update` line instead.
+
+kind-miner learns about a release from the [advisory](headless.md#the-advisory)
+it already fetches over Tor, so checking makes no connection of its own and
+tells nobody that you run kind-miner. A build that is not a release, such as
+your own or `dev`, is never told to update.
+
+The first version with this notice is 0.2.0-rc12, so it first speaks up about
+the release after that.
+
 ## Removing the AppImage
 
 The AppImage is one file: the file you downloaded is the program itself. To get rid of kind-miner, delete that file and the few things it added:

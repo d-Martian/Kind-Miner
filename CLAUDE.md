@@ -57,6 +57,7 @@ cmd/kind-minerd → the headless daemon (init/run/status/doctor/pair); pure Go, 
     internal/hub         → household hub: cert + tokens, pairing code, pinned-TLS API, LAN search
     internal/rollout     → packaged engines: probation, health verdict, which pair to run
     internal/advisory    → the signed advisory manifest: minisign check, policy, Tor fetch
+    internal/update      → newest release (from the advisory) vs this build; how this install upgrades
   internal/gui  → Fyne window, dashboard, settings, tray (reads via Supervisor)
 ```
 
@@ -253,7 +254,13 @@ bool (`Session.Locked`, `Power.Watts`) so callers can't read "not locked" or
   the apt repository, since a Pages deploy replaces the whole site. It holds
   the miner only through `Supervisor.setHold`, which shares the scheduler's
   one hold with the island and connection checks. A manifest lives at most 60 days, so it
-  must be re-signed within that even when nothing changes.
+  must be re-signed within that even when nothing changes. Its `latest` is
+  the newest release tag, which drives the GUI's "Update available" and
+  `kind-minerd status`: set it and re-sign at every release, or every copy
+  goes on thinking it is current. It is a tag only — `internal/update` builds
+  the link from a fixed prefix, so the key can never name a download — and
+  the release asset names in `update.Offer.Asset` must move with the
+  release recipes.
 - `p2poolapi.go` parses p2pool's JSON stat files; field names are tied to the
   pinned p2pool version and need re-checking when that pin moves.
 - **p2pool keeps serving jobs after it loses its node**, so xmrig's hashrate

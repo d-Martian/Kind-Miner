@@ -13,6 +13,7 @@ import (
 	"github.com/d-Martian/Kind-Miner/internal/core"
 	"github.com/d-Martian/Kind-Miner/internal/hub"
 	"github.com/d-Martian/Kind-Miner/internal/stats"
+	"github.com/d-Martian/Kind-Miner/internal/update"
 )
 
 // The running daemon writes what it is doing to a small file in its runtime
@@ -57,6 +58,11 @@ type daemonStatus struct {
 	// state's reason, like any other hold.
 	AdvisorySerial int64    `json:"advisory_serial,omitempty"`
 	AdvisoryNotes  []string `json:"advisory_notes,omitempty"`
+	// UpdateLatest is a newer release the advisory names, and UpdateHow how
+	// this install gets it. Worked out by the daemon, which knows how it was
+	// installed, rather than by whoever runs status.
+	UpdateLatest string `json:"update_latest,omitempty"`
+	UpdateHow    string `json:"update_how,omitempty"`
 }
 
 // serviceStatus is where the system service's status file lives: its
@@ -114,6 +120,9 @@ func snapshot(sup *core.Supervisor, now time.Time) daemonStatus {
 	if adv := sup.Advisory(); adv.Enabled {
 		st.AdvisorySerial, st.AdvisoryNotes = adv.Serial, adv.Warnings
 	}
+	if o, ok := sup.Update(); ok {
+		st.UpdateLatest, st.UpdateHow = o.Latest, daemonUpgrade(o)
+	}
 	switch cfg := sup.Config(); {
 	case sup.Hubbed():
 		st.MinesTo = st.Node
@@ -133,6 +142,16 @@ func snapshot(sup *core.Supervisor, now time.Time) daemonStatus {
 		st.Workers = sup.Workers()
 	}
 	return st
+}
+
+// daemonUpgrade is how this daemon gets a newer release. The .deb needs
+// nothing done: its timer upgrades it early on Thursday and the package
+// restarts the service. A copy installed by hand is fetched by hand.
+func daemonUpgrade(o update.Offer) string {
+	if o.Install == update.DebDaemon {
+		return "apt installs it early on Thursday; to upgrade now: sudo apt update && sudo apt install kind-minerd"
+	}
+	return "download it from " + o.URL()
 }
 
 func writeStatus(path string, st daemonStatus) error {
@@ -268,6 +287,12 @@ func formatStatus(st daemonStatus) string {
 	}
 	if advisory = append(advisory, st.AdvisoryNotes...); len(advisory) > 0 {
 		out += "  advisory  " + strings.Join(advisory, " · ") + "\n"
+	}
+	if st.UpdateLatest != "" {
+		out += fmt.Sprintf("  update    %s is out\n", st.UpdateLatest)
+		if st.UpdateHow != "" {
+			out += "            " + st.UpdateHow + "\n"
+		}
 	}
 	switch {
 	case st.HubPort != 0:

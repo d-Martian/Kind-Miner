@@ -1,8 +1,11 @@
 package core
 
 import (
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/d-Martian/Kind-Miner/internal/advisory"
 	"github.com/d-Martian/Kind-Miner/internal/config"
 )
 
@@ -51,5 +54,44 @@ func TestEngineVersionsForTheAdvisory(t *testing.T) {
 	}
 	if v, ok := s.bin.versions["p2pool"]; ok {
 		t.Errorf("the user's own p2pool has a version, %q; the advisory could stop it", v)
+	}
+}
+
+// The offer follows the manifest as it is re-applied: a newer release named
+// is offered, and the offer goes once the manifest stops counting.
+func TestUpdateOfferFollowsTheAdvisory(t *testing.T) {
+	old := appVersion
+	t.Cleanup(func() { appVersion = old })
+	SetVersion("v0.2.0-rc11")
+
+	now := time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
+	m := advisory.Manifest{Serial: 2, Issued: now.Add(-time.Hour), Expires: now.Add(30 * 24 * time.Hour), Latest: "v0.2.0-rc12"}
+	s := New(config.Defaults())
+
+	s.applyAdvisory(m, true, now, now)
+	o, ok := s.Update()
+	if !ok || o.Latest != "v0.2.0-rc12" || o.Running != "v0.2.0-rc11" {
+		t.Errorf("a newer release named: offer %+v, %v", o, ok)
+	}
+	if !strings.HasSuffix(o.URL(), "/releases/tag/v0.2.0-rc12") {
+		t.Errorf("the offer's link %q is not the release's page", o.URL())
+	}
+
+	s.applyAdvisory(m, true, now, m.Expires)
+	if _, ok := s.Update(); ok {
+		t.Error("an expired advisory still offers its release")
+	}
+
+	m.Latest = "v0.2.0-rc11"
+	s.applyAdvisory(m, true, now, now)
+	if _, ok := s.Update(); ok {
+		t.Error("the running release was offered as an update to itself")
+	}
+
+	SetVersion("dev")
+	m.Latest = "v9.0.0"
+	s.applyAdvisory(m, true, now, now)
+	if _, ok := s.Update(); ok {
+		t.Error("a development build was told to update")
 	}
 }
