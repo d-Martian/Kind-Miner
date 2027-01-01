@@ -205,8 +205,8 @@ func TestHistoryRecordsBothCPUSeries(t *testing.T) {
 	s := newTestScheduler(0, OverrideNone, fakeIdle{ok: false})
 	s.history = stats.NewRing(4)
 
-	s.record(conditions{otherCPU: 0.30, tempC: 55}, 0.10, 2, false)
-	s.record(conditions{otherCPU: 0.55}, 0.05, 1, true)
+	s.record(conditions{otherCPU: 0.30, minerCPU: 0.10, tempC: 55}, 2, false)
+	s.record(conditions{otherCPU: 0.55, minerCPU: 0.05}, 1, true)
 
 	got := s.History()
 	if len(got) != 2 {
@@ -232,6 +232,32 @@ func TestHistoryRecordsBothCPUSeries(t *testing.T) {
 	}
 }
 
+type fakeCPU struct{ other, miner float64 }
+
+func (f fakeCPU) Usage(int) (float64, float64, error) { return f.other, f.miner, nil }
+
+// On a busy machine the allowance goes to nothing, but the shortest run slice
+// still uses some CPU. The chart has to show what was used, or its total says
+// less than the machine is doing.
+func TestTickRecordsWhatTheMinerUsed(t *testing.T) {
+	s := newTestScheduler(0, OverrideNone, fakeIdle{ok: false})
+	s.history = stats.NewRing(4)
+	s.cpu = fakeCPU{other: 0.75, miner: 0.03}
+
+	s.tick()
+
+	got := s.History()
+	if len(got) != 1 {
+		t.Fatalf("History() length = %d, want 1", len(got))
+	}
+	if s.allowed == got[0].MinerCPU {
+		t.Fatalf("the allowance is %.2f too, so this shows nothing", s.allowed)
+	}
+	if got[0].MinerCPU != 0.03 || got[0].OtherCPU != 0.75 {
+		t.Errorf("recorded miner %.2f other %.2f, want the measured 0.03 / 0.75", got[0].MinerCPU, got[0].OtherCPU)
+	}
+}
+
 // The backoff count is the dashboard's evidence that the miner is the one
 // getting out of the way, so it must only count events inside the window.
 func TestBackoffCountWindow(t *testing.T) {
@@ -252,7 +278,7 @@ func TestBackoffCountWindow(t *testing.T) {
 // A scheduler built without a history (as the test helper does) must not panic.
 func TestHistoryAbsentIsSafe(t *testing.T) {
 	s := newTestScheduler(0, OverrideNone, fakeIdle{ok: false})
-	s.record(conditions{otherCPU: 0.5}, 0.1, 1, false)
+	s.record(conditions{otherCPU: 0.5, minerCPU: 0.1}, 1, false)
 	if got := s.History(); got != nil {
 		t.Errorf("History() = %v, want nil", got)
 	}
@@ -278,8 +304,8 @@ func TestPausedSamplesRecordZeroHashrate(t *testing.T) {
 	s.xmrig = &hashrateStub{hr: 5940}
 	s.history = stats.NewRing(4)
 
-	s.record(conditions{}, 0.3, 2, false) // running: the reading is real
-	s.record(conditions{}, 0, 0, false)   // suspended: the reading is stale
+	s.record(conditions{}, 2, false) // running: the reading is real
+	s.record(conditions{}, 0, false) // suspended: the reading is stale
 
 	got := s.History()
 	if len(got) != 2 {

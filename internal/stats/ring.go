@@ -17,7 +17,8 @@ import (
 // Sample is one observation of the machine at a moment in time.
 type Sample struct {
 	At time.Time
-	// MinerCPU and OtherCPU are fractions in [0,1] of total CPU capacity.
+	// MinerCPU and OtherCPU are fractions in [0,1] of total CPU capacity, both
+	// measured over the same window.
 	MinerCPU float64
 	OtherCPU float64
 	// Hashrate is the miner's hashrate in H/s at that moment.
