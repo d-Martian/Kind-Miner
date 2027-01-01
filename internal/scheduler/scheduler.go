@@ -133,7 +133,7 @@ const historyCapacity = int(time.Hour / tickInterval)
 type Scheduler struct {
 	cfg     *config.Config
 	xmrig   miner
-	cpu     *monitor.CPU
+	cpu     cpuSource
 	battery *monitor.Battery
 	temp    *monitor.Temp
 	session *monitor.Session
@@ -218,6 +218,12 @@ type Scheduler struct {
 // an interface so tests can drive the idle gate without a real desktop session.
 type idleSource interface {
 	IdleTime() (time.Duration, bool)
+}
+
+// cpuSource splits the machine's CPU between the process pid and everything
+// else. It is an interface for the same reason idleSource is.
+type cpuSource interface {
+	Usage(pid int) (other, miner float64, err error)
 }
 
 // miner is the slice of the XMRig engine the scheduler drives. Depending on the
@@ -580,7 +586,10 @@ type policy struct {
 type conditions struct {
 	// otherCPU is the fraction of total capacity used by everything except the
 	// miner.
-	otherCPU  float64
+	otherCPU float64
+	// minerCPU is the fraction the miner used in the same window. Nothing is
+	// decided from it: it is what the chart shows.
+	minerCPU  float64
 	onBattery bool
 	// tempC is the hottest CPU sensor, or 0 when none could be read.
 	tempC float64
@@ -774,7 +783,7 @@ func (s *Scheduler) tick() {
 	runningDuty := s.duty
 	s.mu.Unlock()
 
-	s.record(c, allowed, runningDuty, prev-allowed > backoffDelta)
+	s.record(c, runningDuty, prev-allowed > backoffDelta)
 	s.apply(allowed, reason)
 }
 
@@ -804,11 +813,11 @@ func (s *Scheduler) observe(p policy, override Override) conditions {
 		c.locked, c.lockKnown = s.session.Locked()
 	}
 	if s.cpu != nil {
-		other, _, err := s.cpu.Usage(s.xmrig.PID())
+		other, miner, err := s.cpu.Usage(s.xmrig.PID())
 		if err != nil {
 			log.Printf("cpu usage error: %v", err)
 		}
-		c.otherCPU = other
+		c.otherCPU, c.minerCPU = other, miner
 	}
 	c.idleGated = s.idleGated(override, p.preset)
 	if s.gameMode != nil {
@@ -881,7 +890,13 @@ func (s *Scheduler) idleGated(override Override, preset kindness.Preset) bool {
 // record appends one observation to the rolling history. The hashrate comes
 // from the engine's own reading, so every series in a Sample is taken at the
 // same moment.
-func (s *Scheduler) record(c conditions, allowed, runningDuty float64, backedOff bool) {
+//
+// The miner's CPU is what it was measured using, not its allowance. The two
+// part where it matters most: stepping aside, the allowance reads 0 while the
+// shortest run slice still costs a few points, and a miner that is starting
+// or has no work uses less than it may. Charting the allowance hid both, and
+// made the total disagree with every other monitor on the machine.
+func (s *Scheduler) record(c conditions, runningDuty float64, backedOff bool) {
 	if s.history == nil {
 		return
 	}
@@ -897,7 +912,7 @@ func (s *Scheduler) record(c conditions, allowed, runningDuty float64, backedOff
 	}
 	sample := stats.Sample{
 		At:        time.Now(),
-		MinerCPU:  allowed,
+		MinerCPU:  c.minerCPU,
 		OtherCPU:  c.otherCPU,
 		Hashrate:  hr,
 		TempC:     c.tempC,
