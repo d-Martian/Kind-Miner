@@ -65,6 +65,9 @@ type dashboard struct {
 	legendCeiling, legendTemp *fyne.Container
 	kindness                  *widget.RadioGroup
 
+	// room is the window height the open details took, to give back.
+	room detailsRoom
+
 	object fyne.CanvasObject
 }
 
@@ -159,13 +162,13 @@ func (d *dashboard) newDetails() fyne.CanvasObject {
 	// content's minimum width, and Fyne sizes the window to that. Four columns
 	// of key/value rows set a floor well past the window's own default, so the
 	// dashboard opened wider than it was designed for however it was resized.
-	return widget.NewAccordion(widget.NewAccordionItem(lang.L("Details"),
+	return newDisclosure(lang.L("Details"),
 		container.NewGridWithColumns(2,
 			detailColumn(lang.L("Hashrate"), d.hashDetail),
 			detailColumn(lang.L("Earnings"), d.incomeDetail),
 			detailColumn(lang.L("Power"), d.powerDetail),
 			detailColumn(lang.L("Connection"), d.linkDetail),
-		)))
+		), d.onDetails)
 }
 
 // newPlot is the chart under its legend.
